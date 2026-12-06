@@ -23,6 +23,8 @@ services:
       - backend-venv:/venv
       - backend-cache:/cache
       - backend-data:/data
+      # Hugging Face cache: the NLLB model (2.46 GB) is downloaded once, then reused.
+      - model-cache:/models
     healthcheck:
       test:
         - CMD
@@ -55,4 +57,5 @@ volumes:
   backend-venv:
   backend-cache:
   backend-data:
+  model-cache:
   frontend-node-modules:

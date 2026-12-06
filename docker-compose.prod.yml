@@ -18,6 +18,10 @@ services:
     build:
       context: ./backend
       target: prod
+      args:
+        # Set WITH_NLLB=false in the environment to build a small image without the
+        # local model (MyMemory/Google only), e.g. for small hosting plans.
+        WITH_NLLB: ${WITH_NLLB:-true}
     image: ai-translator-backend:prod
     env_file:
       - path: .env
@@ -29,6 +33,7 @@ services:
       FORWARDED_ALLOW_IPS: "*"
     volumes:
       - backend-data:/data
+      - model-cache:/models
 
   frontend:
     <<: *hardening
@@ -44,3 +49,4 @@ services:
 
 volumes:
   backend-data:
+  model-cache:

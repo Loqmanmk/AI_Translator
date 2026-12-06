@@ -29,6 +29,8 @@ logger = logging.getLogger(LOGGER_NAME)
 # Reported as the provider when source and target are the same language and the
 # text is returned unchanged (no provider is called).
 PASSTHROUGH_PROVIDER: Final = "none"
+# Reported in errors when no provider could even be tried.
+NO_PROVIDER: Final = "any"
 
 type _FallbackError = ProviderUnavailableError | UnsupportedLanguageError
 
@@ -69,8 +71,8 @@ class TranslationService:
         """Describe providers in fallback order; the first is used when none is requested."""
         default = next(iter(self._providers))
         return [
-            ProviderInfo(name=name, status=ProviderStatus.AVAILABLE, is_default=name == default)
-            for name in self._providers
+            ProviderInfo(name=name, status=provider.status(), is_default=name == default)
+            for name, provider in self._providers.items()
         ]
 
     def supported_languages(self, provider: str | None = None) -> list[Language]:
@@ -123,10 +125,16 @@ class TranslationService:
     async def _translate_with_fallback(
         self, request: TranslationRequest, source: str
     ) -> TranslationResult:
-        """Try each capable provider in order until one succeeds."""
-        candidates = self._candidates(request.provider, source, request.target_lang)
-        last_error: TranslationError = UnsupportedLanguageError(f"{source}->{request.target_lang}")
-        for provider in candidates:
+        """Try each capable, ready provider in order until one succeeds."""
+        capable = self._candidates(request.provider, source, request.target_lang)
+        if not capable:
+            raise UnsupportedLanguageError(f"{source}->{request.target_lang}")
+        # A provider that is still loading (or failed to load) is skipped, not tried.
+        ready = [p for p in capable if p.status() is ProviderStatus.AVAILABLE]
+        last_error: TranslationError = ProviderUnavailableError(
+            NO_PROVIDER, "no capable provider is ready"
+        )
+        for provider in ready:
             try:
                 return await provider.translate(request.text, source, request.target_lang)
             except (ProviderUnavailableError, UnsupportedLanguageError) as error:

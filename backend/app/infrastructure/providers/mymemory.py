@@ -26,7 +26,7 @@ from app.domain.languages import (
     is_supported_language,
     normalize_language_code,
 )
-from app.domain.models import TranslationResult
+from app.domain.models import ProviderStatus, TranslationResult
 from app.infrastructure.providers.chunking import chunk_text
 
 MYMEMORY_NAME: Final = "mymemory"
@@ -89,6 +89,10 @@ class MyMemoryProvider:
     def supported_languages(self) -> Sequence[Language]:
         """MyMemory covers every language in the catalogue."""
         return SUPPORTED_LANGUAGES
+
+    def status(self) -> ProviderStatus:
+        """Report available: a remote API has nothing to warm up (failures surface per request)."""
+        return ProviderStatus.AVAILABLE
 
     async def translate(self, text: str, source: str | None, target: str) -> TranslationResult:
         """Translate text of any length by sending it in chunks MyMemory accepts."""

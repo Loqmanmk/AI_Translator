@@ -1,11 +1,13 @@
 import { useState } from "react";
 
-import { useLanguages, useTranslateMutation } from "@/api/queries";
+import { useLanguages, useProviders, useTranslateMutation } from "@/api/queries";
 import { MAX_TEXT_LENGTH, translateRequestSchema } from "@/api/schemas";
 import {
   AUTO_DETECT,
   useLanguagePreferences,
 } from "@/features/translate/hooks/useLanguagePreferences";
+import { useProviderPreference } from "@/features/translate/hooks/useProviderPreference";
+import { AUTOMATIC_PROVIDER } from "@/features/translate/providers";
 import { countCharacters } from "@/lib/text";
 import { useOnlineStatus } from "@/lib/useOnlineStatus";
 
@@ -16,6 +18,8 @@ import { useOnlineStatus } from "@/lib/useOnlineStatus";
 export function useTranslator() {
   const languages = useLanguages();
   const preferences = useLanguagePreferences(languages.data);
+  const providers = useProviders();
+  const engine = useProviderPreference(providers.data);
   const mutation = useTranslateMutation();
   const isOnline = useOnlineStatus();
   const [text, setText] = useState("");
@@ -29,6 +33,7 @@ export function useTranslator() {
       text,
       source_lang: preferences.source === AUTO_DETECT ? null : preferences.source,
       target_lang: preferences.target,
+      provider: engine.provider === AUTOMATIC_PROVIDER ? null : engine.provider,
     });
     if (canTranslate && request.success) {
       mutation.mutate(request.data);
@@ -60,6 +65,9 @@ export function useTranslator() {
 
   return {
     languages,
+    providers,
+    provider: engine.provider,
+    setProvider: engine.setProvider,
     source: preferences.source,
     target: preferences.target,
     setSource: preferences.setSource,

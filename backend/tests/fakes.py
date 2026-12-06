@@ -3,7 +3,7 @@
 from collections.abc import Sequence
 
 from app.domain.languages import SUPPORTED_LANGUAGES, Language
-from app.domain.models import TranslationResult
+from app.domain.models import ProviderStatus, TranslationResult
 
 
 class FakeProvider:
@@ -15,10 +15,12 @@ class FakeProvider:
         *,
         error: Exception | None = None,
         languages: Sequence[Language] = SUPPORTED_LANGUAGES,
+        status: ProviderStatus = ProviderStatus.AVAILABLE,
     ) -> None:
         self._name = name
         self._error = error
         self._languages = languages
+        self.current_status = status
         self.calls: list[tuple[str, str | None, str]] = []
 
     @property
@@ -38,6 +40,9 @@ class FakeProvider:
     def supported_languages(self) -> Sequence[Language]:
         return self._languages
 
+    def status(self) -> ProviderStatus:
+        return self.current_status
+
 
 class FakeDetector:
     """A `LanguageDetector` that returns a fixed answer."""
@@ -49,6 +54,27 @@ class FakeDetector:
     def detect(self, text: str) -> str | None:
         self.calls += 1
         return self._result
+
+
+class FakeNllbEngine:
+    """Stands in for the real model: 'translates' by tagging text with the target code."""
+
+    def __init__(self, *, load_error: Exception | None = None) -> None:
+        self._load_error = load_error
+        self.loaded = False
+        self.batches: list[tuple[list[str], str, str]] = []
+        self.translate_error: Exception | None = None
+
+    def load(self) -> None:
+        if self._load_error is not None:
+            raise self._load_error
+        self.loaded = True
+
+    def translate_batch(self, texts: Sequence[str], source: str, target: str) -> list[str]:
+        if self.translate_error is not None:
+            raise self.translate_error
+        self.batches.append((list(texts), source, target))
+        return [f"<{target}>{text}" for text in texts]
 
 
 def languages(*codes: str) -> list[Language]:

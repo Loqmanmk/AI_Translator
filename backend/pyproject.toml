@@ -12,10 +12,19 @@ dependencies = [
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
     "python-json-logger>=4.2.0",
+    "redis>=8.2.0",
     "uvicorn[standard]>=0.55.0",
 ]
 
 [dependency-groups]
+# Local NLLB model. Optional so a hosted deployment can ship a small image without
+# PyTorch (build with WITH_NLLB=false); the provider is then simply not offered.
+nllb = [
+    "huggingface-hub>=2.6.0",
+    "sentencepiece>=0.2.3",
+    "torch>=2.15.0",
+    "transformers>=5.26.0",
+]
 dev = [
     "black>=26.12.0",
     "mypy>=2.4.1",
@@ -30,6 +39,18 @@ dev = [
 [tool.uv]
 # The backend is an application, not a library: no wheel is built or installed.
 package = false
+default-groups = ["dev", "nllb"]
+# Everything runs in Linux containers; resolving only for Linux keeps the lock small.
+environments = ["sys_platform == 'linux'"]
+
+# CPU-only PyTorch: the default PyPI build pulls ~3 GB of CUDA libraries we never use.
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu" }]
 
 # ---------------------------------------------------------------- ruff (lint)
 [tool.ruff]

@@ -9,13 +9,24 @@ from functools import lru_cache
 from typing import Annotated, Final, Self
 
 from limits import parse as parse_rate_limit
-from pydantic import AfterValidator, Field, HttpUrl, field_validator, model_validator
+from pydantic import (
+    AfterValidator,
+    Field,
+    HttpUrl,
+    SecretStr,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 WILDCARD_ORIGIN: Final = "*"
 ASYNC_STORAGE_PREFIX: Final = "async+"
 EMAIL_PATTERN: Final = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
 MAX_HTTP_TIMEOUT_SECONDS: Final = 60
+MAX_NLLB_CONCURRENCY: Final = 8
+MAX_NLLB_BEAMS: Final = 8
+CACHE_URL_SCHEMES: Final = ("memory://", "redis://", "rediss://")
 
 
 def _validate_rate_limit(value: str) -> str:
@@ -32,7 +43,16 @@ def _validate_async_storage(value: str) -> str:
     return value
 
 
+def _validate_cache_url(value: str) -> str:
+    """Only the cache backends we implement are accepted."""
+    if not value.startswith(CACHE_URL_SCHEMES):
+        msg = f"CACHE_URL must start with one of {', '.join(CACHE_URL_SCHEMES)}."
+        raise ValueError(msg)
+    return value
+
+
 type RateLimit = Annotated[str, AfterValidator(_validate_rate_limit)]
+type ProviderNameSetting = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_-]{1,31}$")]
 
 
 class Environment(StrEnum):
@@ -80,11 +100,47 @@ class Settings(BaseSettings):
         "async+memory://"
     )
 
-    @field_validator("mymemory_email", mode="before")
+    # Providers, in fallback order. Providers that are not configured (no Google key,
+    # image built without NLLB) are skipped with a log line instead of failing.
+    translation_providers: Annotated[list[ProviderNameSetting], NoDecode] = Field(
+        default=["nllb", "google", "mymemory"], min_length=1
+    )
+    nllb_model_name: str = "facebook/nllb-200-distilled-600M"
+    # Pinned commit, so the same weights are used on every machine (reproducible builds).
+    nllb_model_revision: str = "f8d333a098d19b4fd9a8b18f94170487ad3f821d"
+    nllb_max_concurrency: int = Field(default=1, ge=1, le=MAX_NLLB_CONCURRENCY)
+    # Greedy decoding (1 beam) is ~1.6x faster on CPU than 2 beams with near-identical output.
+    nllb_num_beams: int = Field(default=1, ge=1, le=MAX_NLLB_BEAMS)
+    google_api_key: SecretStr | None = None
+    google_base_url: HttpUrl = HttpUrl("https://translation.googleapis.com")
+
+    # Translation cache: memory:// (per instance) or redis://host:6379/0 (shared).
+    cache_url: Annotated[str, AfterValidator(_validate_cache_url)] = "memory://"
+    cache_ttl_seconds: int = Field(default=24 * 60 * 60, ge=1)
+    cache_max_entries: int = Field(default=1000, ge=1)
+
+    @field_validator("mymemory_email", "google_api_key", mode="before")
     @classmethod
     def _empty_means_unset(cls, value: object) -> object:
         """`MYMEMORY_EMAIL=` in a .env file means "not configured"."""
         return None if value == "" else value
+
+    @field_validator("translation_providers", mode="before")
+    @classmethod
+    def _split_provider_list(cls, value: object) -> object:
+        """Accept `nllb,mymemory` from the environment."""
+        if isinstance(value, str):
+            return [name.strip() for name in value.split(",") if name.strip()]
+        return value
+
+    @field_validator("translation_providers")
+    @classmethod
+    def _reject_duplicate_providers(cls, value: list[str]) -> list[str]:
+        """Reject duplicates: a provider listed twice would be tried twice on failure."""
+        if len(set(value)) != len(value):
+            msg = "TRANSLATION_PROVIDERS must not list a provider twice."
+            raise ValueError(msg)
+        return value
 
     @field_validator("cors_origins", mode="before")
     @classmethod

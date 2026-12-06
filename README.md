@@ -3,8 +3,22 @@
 A web app to translate text between languages, with auto-detection, copy and
 text-to-speech. It works with no paid API key.
 
-> **Status:** Phase 1 (scaffold). The translator itself is built in the next phases.
+> **Status:** in development (translation engines done; history and polish next).
 > The full README (architecture diagram, design patterns, API table, demo) comes with the final phase.
+
+## Translation engines
+
+| Engine | Cost | Notes |
+|---|---|---|
+| **NLLB-200** (`facebook/nllb-200-distilled-600M`) | Free | Runs locally on CPU; text never leaves the server. Downloaded once (~2.5 GB) on first start, then loaded in the background (MyMemory answers meanwhile). |
+| **MyMemory** | Free | 5,000 characters/day per server IP (50,000 with `MYMEMORY_EMAIL`). |
+| **Google Cloud Translation** | Paid | Used only when `GOOGLE_API_KEY` is set. |
+
+Order and fallback are set by `TRANSLATION_PROVIDERS` (default `nllb,google,mymemory`).
+
+> **Licence notice:** the NLLB-200 model weights are released under
+> **CC-BY-NC-4.0 (non-commercial use only)**. For any commercial use, remove `nllb`
+> from `TRANSLATION_PROVIDERS` or build the backend image with `WITH_NLLB=false`.
 
 ## Requirements
 

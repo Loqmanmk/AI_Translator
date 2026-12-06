@@ -3,12 +3,13 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { TranslatorPage } from "@/features/translate/TranslatorPage";
-import { json, LANGUAGES, mockApi, requestBody, translation } from "@/test/api";
+import { json, LANGUAGES, lastPostBody, mockApi, PROVIDERS, translation } from "@/test/api";
 import { renderWithProviders } from "@/test/render";
 
 function setup(translate = () => json(200, translation())) {
   const fetchMock = mockApi({
     "GET /languages": () => json(200, LANGUAGES),
+    "GET /providers": () => json(200, PROVIDERS),
     "POST /translate": translate,
   });
   const user = userEvent.setup();
@@ -61,12 +62,40 @@ describe("TranslatorPage", () => {
 
     expect(await within(resultRegion()).findByText("Bonjour")).toHaveAttribute("lang", "fr");
     expect(screen.getByText("Detected: English")).toBeInTheDocument();
-    expect(screen.getByText("mymemory · 120 ms")).toBeInTheDocument();
-    expect(requestBody(fetchMock, 1)).toEqual({
+    expect(resultRegion()).toHaveTextContent("MyMemory · 120 ms");
+    expect(lastPostBody(fetchMock)).toEqual({
       text: "Hello",
       source_lang: null,
       target_lang: "fr",
+      provider: null,
     });
+  });
+
+  it("lists engines and disables one that is still loading", async () => {
+    setup();
+
+    const engine = await screen.findByLabelText("Engine");
+    expect(engine).toHaveValue("");
+    expect(
+      await within(engine).findByRole("option", { name: "NLLB · runs locally (loading…)" }),
+    ).toBeDisabled();
+    expect(within(engine).getByRole("option", { name: "MyMemory" })).toBeEnabled();
+  });
+
+  it("sends the chosen engine and remembers it", async () => {
+    const { user, fetchMock } = setup();
+    await within(await screen.findByLabelText("Engine")).findByRole("option", {
+      name: "MyMemory",
+    });
+    await user.selectOptions(screen.getByLabelText("Engine"), "MyMemory");
+    await chooseTarget(user, "French");
+    await user.type(textBox(), "Hello");
+
+    await user.click(translateButton());
+    await screen.findByText("Bonjour le monde");
+
+    expect(lastPostBody(fetchMock)).toMatchObject({ provider: "mymemory" });
+    expect(window.localStorage.getItem("translator.provider")).toBe("mymemory");
   });
 
   it("translates with Ctrl+Enter", async () => {

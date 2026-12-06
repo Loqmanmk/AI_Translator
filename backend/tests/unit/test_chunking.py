@@ -66,3 +66,20 @@ def test_rebuild_requires_one_translation_per_chunk() -> None:
 def test_limit_must_fit_any_character() -> None:
     with pytest.raises(ValueError, match="at least one character"):
         chunk_text("text", 3)
+
+
+def test_one_sentence_per_chunk_never_packs_sentences_together() -> None:
+    chunked = chunk_text(
+        "Where is the pharmacy? I left my medicine at home.", 500, one_sentence_per_chunk=True
+    )
+
+    assert chunked.chunks() == ["Where is the pharmacy?", "I left my medicine at home."]
+
+
+def test_one_sentence_per_chunk_still_splits_overlong_sentences() -> None:
+    long_sentence = " ".join(["word"] * 60) + "."
+    chunked = chunk_text(f"Short one. {long_sentence}", 100, one_sentence_per_chunk=True)
+
+    assert chunked.chunks()[0] == "Short one."
+    assert len(chunked.chunks()) > 2
+    assert max(sizes(chunked)) <= 100

@@ -49,6 +49,41 @@ def test_provider_and_rate_limit_defaults() -> None:
     assert settings.http_timeout_seconds > 0
 
 
+def test_default_provider_order_prefers_the_local_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("TRANSLATION_PROVIDERS", raising=False)
+
+    assert Settings(cors_origins=ORIGINS).translation_providers == ["nllb", "google", "mymemory"]
+
+
+def test_provider_list_is_read_from_comma_separated_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("TRANSLATION_PROVIDERS", " mymemory , nllb ")
+
+    assert Settings(cors_origins=ORIGINS).translation_providers == ["mymemory", "nllb"]
+
+
+@pytest.mark.parametrize("providers", [["mymemory", "mymemory"], [], ["Not Valid"]])
+def test_invalid_provider_lists_are_rejected(providers: list[str]) -> None:
+    with pytest.raises(ValidationError):
+        Settings(cors_origins=ORIGINS, translation_providers=providers)
+
+
+def test_google_key_is_secret_and_empty_means_unset(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GOOGLE_API_KEY", "")
+    assert Settings(cors_origins=ORIGINS).google_api_key is None
+
+    settings = Settings(cors_origins=ORIGINS, google_api_key="super-secret-value")  # type: ignore[arg-type]
+
+    assert "super-secret-value" not in repr(settings)
+    assert settings.google_api_key is not None
+    assert settings.google_api_key.get_secret_value() == "super-secret-value"
+
+
+@pytest.mark.parametrize("url", ["memcached://x", "http://cache", ""])
+def test_unknown_cache_backends_are_rejected(url: str) -> None:
+    with pytest.raises(ValidationError, match="CACHE_URL"):
+        Settings(cors_origins=ORIGINS, cache_url=url)
+
+
 @pytest.mark.parametrize("limit", ["30 per min", "lots", "/minute"])
 def test_malformed_rate_limit_fails_fast(limit: str) -> None:
     with pytest.raises(ValidationError):

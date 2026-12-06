@@ -14,8 +14,9 @@ from fastapi import Depends, Request
 from app.core.config import Settings
 from app.core.rate_limit import RateLimiter, RateLimitScope
 from app.core.readiness import ReadinessRegistry
-from app.domain.interfaces import LanguageDetector
-from app.infrastructure.providers.mymemory import MyMemoryProvider
+from app.domain.interfaces import Cache, LanguageDetector, TranslationProvider
+from app.infrastructure.providers.cached import CachedTranslationProvider
+from app.infrastructure.providers.factory import ProviderContext, ProviderFactory
 from app.services.translation_service import TranslationService
 
 UNKNOWN_CLIENT: Final = "unknown"
@@ -24,18 +25,26 @@ UNKNOWN_CLIENT: Final = "unknown"
 # ---------------------------------------------------------------- composition root
 
 
-def create_translation_service(
+def build_providers(
     settings: Settings, http_client: httpx.AsyncClient, detector: LanguageDetector
+) -> list[TranslationProvider]:
+    """Build the configured providers, in fallback order (raw, without cache)."""
+    context = ProviderContext(settings=settings, http_client=http_client, detector=detector)
+    return ProviderFactory().create_all(settings.translation_providers, context)
+
+
+def create_translation_service(
+    providers: list[TranslationProvider],
+    detector: LanguageDetector,
+    cache: Cache,
+    settings: Settings,
 ) -> TranslationService:
-    """Wire the configured providers (in fallback order) into the service."""
-    providers = [
-        MyMemoryProvider(
-            http_client,
-            base_url=str(settings.mymemory_base_url),
-            email=settings.mymemory_email,
-        ),
+    """Wrap every provider in the cache decorator and hand them to the service."""
+    cached: list[TranslationProvider] = [
+        CachedTranslationProvider(provider, cache, settings.cache_ttl_seconds)
+        for provider in providers
     ]
-    return TranslationService(providers, detector)
+    return TranslationService(cached, detector)
 
 
 def create_rate_limiter(settings: Settings) -> RateLimiter:

@@ -25,6 +25,15 @@ export const translationSchema = z.object({
 });
 export type Translation = z.infer<typeof translationSchema>;
 
+export const providerStatusSchema = z.enum(["available", "loading", "unavailable"]);
+export const providerSchema = z.object({
+  name: z.string().min(1),
+  status: providerStatusSchema,
+  is_default: z.boolean(),
+});
+export const providersSchema = z.array(providerSchema);
+export type Provider = z.infer<typeof providerSchema>;
+
 export const errorResponseSchema = z.object({
   error: z.object({ code: z.string(), message: z.string() }),
 });
@@ -40,5 +49,7 @@ export const translateRequestSchema = z.object({
     }),
   source_lang: z.string().min(2).nullable(),
   target_lang: z.string().min(2),
+  /** Preferred engine; null lets the server choose (with automatic fallback). */
+  provider: z.string().min(2).nullable(),
 });
 export type TranslateRequest = z.infer<typeof translateRequestSchema>;

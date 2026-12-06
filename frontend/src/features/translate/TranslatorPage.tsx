@@ -1,5 +1,6 @@
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { LanguageBar } from "@/features/translate/components/LanguageBar";
+import { ProviderSelect } from "@/features/translate/components/ProviderSelect";
 import { ResultPanel } from "@/features/translate/components/ResultPanel";
 import { SourcePanel } from "@/features/translate/components/SourcePanel";
 import { useCopyToClipboard } from "@/features/translate/hooks/useCopyToClipboard";
@@ -24,11 +25,20 @@ export function TranslatorPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Translate</h1>
-        <p className="text-ink-muted">
-          Type or paste text, choose a language, and press Translate.
-        </p>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Translate</h1>
+          <p className="text-ink-muted">
+            Type or paste text, choose a language, and press Translate.
+          </p>
+        </div>
+        <div className="sm:w-64">
+          <ProviderSelect
+            providers={translator.providers.data}
+            value={translator.provider}
+            onChange={translator.setProvider}
+          />
+        </div>
       </div>
       {!translator.isOnline && <OfflineBanner />}
       <LanguageBar

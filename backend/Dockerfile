@@ -12,7 +12,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     UV_LINK_MODE=copy \
     UV_PYTHON_DOWNLOADS=never \
     UV_PROJECT_ENVIRONMENT=/venv \
-    PATH="/venv/bin:${PATH}"
+    PATH="/venv/bin:${PATH}" \
+    HF_HOME=/models/huggingface \
+    HF_HUB_DISABLE_TELEMETRY=1
 # Production uses a dedicated high UID. The dev stack overrides it with 1000 (the
 # frontend's `node` user) so both dev containers can edit the same bind-mounted files.
 ARG APP_UID=10001
@@ -33,8 +35,8 @@ ENV UV_CACHE_DIR=/cache/uv \
     GIT_CONFIG_VALUE_0=* \
     WATCHFILES_FORCE_POLLING=true
 # Named volumes inherit ownership from these directories on first use.
-RUN mkdir -p /venv /cache/uv /cache/pre-commit /data /repo/backend \
-    && chown -R app:app /venv /cache /data /repo
+RUN mkdir -p /venv /cache/uv /cache/pre-commit /data /models /repo/backend \
+    && chown -R app:app /venv /cache /data /models /repo
 USER app
 WORKDIR /repo/backend
 COPY --chown=app:app pyproject.toml uv.lock ./
@@ -49,15 +51,22 @@ COPY --from=uv /uv /usr/local/bin/
 ENV UV_COMPILE_BYTECODE=1
 WORKDIR /build
 COPY pyproject.toml uv.lock ./
+# WITH_NLLB=false builds a small image without PyTorch (MyMemory/Google only), for
+# hosts with little memory or disk; the NLLB provider is then skipped at startup.
+ARG WITH_NLLB=true
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --no-dev
+    if [ "$WITH_NLLB" = "true" ]; then \
+        uv sync --frozen --no-dev; \
+    else \
+        uv sync --frozen --no-dev --no-group nllb; \
+    fi
 
 # ---------------------------------------------------------------- prod
 FROM base AS prod
 COPY --from=builder /venv /venv
 WORKDIR /app
 COPY --chown=app:app app ./app
-RUN mkdir -p /data && chown app:app /data
+RUN mkdir -p /data /models && chown app:app /data /models
 USER app
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \

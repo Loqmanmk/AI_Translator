@@ -1,6 +1,6 @@
 import { vi } from "vitest";
 
-import type { Language, Translation } from "@/api/schemas";
+import type { Language, Provider, Translation } from "@/api/schemas";
 
 type Handler = (init: RequestInit | undefined) => Response | Promise<Response>;
 
@@ -42,8 +42,14 @@ export function mockApi(routes: Record<string, Handler>) {
   return fetchMock;
 }
 
-/** The JSON body of the n-th call to `fetch`. */
-export function requestBody(fetchMock: ReturnType<typeof mockApi>, call: number): unknown {
-  const init = fetchMock.mock.calls[call]?.[1];
-  return JSON.parse(typeof init?.body === "string" ? init.body : "null");
+/** The JSON body of the most recent POST (request order varies with parallel queries). */
+export function lastPostBody(fetchMock: ReturnType<typeof mockApi>): unknown {
+  const post = fetchMock.mock.calls.findLast(([, init]) => init?.method === "POST");
+  const body = post?.[1]?.body;
+  return JSON.parse(typeof body === "string" ? body : "null");
 }
+
+export const PROVIDERS: Provider[] = [
+  { name: "nllb", status: "loading", is_default: true },
+  { name: "mymemory", status: "available", is_default: false },
+];

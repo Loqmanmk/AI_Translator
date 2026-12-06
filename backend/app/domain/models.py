@@ -68,6 +68,8 @@ class ProviderStatus(StrEnum):
     """Whether a provider can take requests right now."""
 
     AVAILABLE = "available"
+    LOADING = "loading"  # e.g. a local model is still downloading or loading
+    UNAVAILABLE = "unavailable"  # e.g. the model failed to load
 
 
 class ProviderInfo(BaseModel):

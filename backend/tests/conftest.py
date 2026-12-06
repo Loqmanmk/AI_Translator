@@ -13,6 +13,17 @@ from tests.fakes import FakeDetector, FakeProvider
 ALLOWED_ORIGIN = "http://allowed.test"
 
 
+@pytest.fixture(autouse=True)
+def _no_real_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Never download or load the 2.5 GB NLLB model in tests (also in CI).
+
+    Any app started by a test uses MyMemory (whose network calls are mocked or
+    overridden); NLLB is tested with a fake engine instead.
+    """
+    monkeypatch.setenv("TRANSLATION_PROVIDERS", "mymemory")
+    monkeypatch.setenv("CACHE_URL", "memory://")
+
+
 @pytest.fixture
 def settings() -> Settings:
     return Settings(app_env=Environment.TEST, cors_origins=[ALLOWED_ORIGIN])

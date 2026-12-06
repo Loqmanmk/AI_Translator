@@ -48,6 +48,8 @@ interface RequestOptions {
   method?: "GET" | "POST" | "DELETE";
   body?: unknown;
   signal?: AbortSignal;
+  /** Overrides the default timeout (a long text on the local model takes a while). */
+  timeoutMs?: number;
 }
 
 /**
@@ -57,9 +59,9 @@ interface RequestOptions {
 export async function apiRequest<T>(
   path: string,
   schema: z.ZodType<T>,
-  { method = "GET", body, signal }: RequestOptions = {},
+  { method = "GET", body, signal, timeoutMs = REQUEST_TIMEOUT_MS }: RequestOptions = {},
 ): Promise<T> {
-  const response = await send(path, method, body, signal);
+  const response = await send(path, method, body, signal, timeoutMs);
   const payload: unknown = await response.json().catch(() => undefined);
   if (!response.ok) {
     throw toApiError(payload, response.status);
@@ -76,8 +78,9 @@ async function send(
   method: string,
   body: unknown,
   signal: AbortSignal | undefined,
+  timeoutMs: number,
 ): Promise<Response> {
-  const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+  const timeout = AbortSignal.timeout(timeoutMs);
   try {
     return await fetch(`${API_BASE_URL}${path}`, {
       method,

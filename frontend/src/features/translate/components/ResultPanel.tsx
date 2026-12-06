@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/Button";
 import { AlertIcon, CopyIcon, RetryIcon, SpeakerIcon, StopIcon } from "@/components/ui/Icon";
 import { IconButton } from "@/components/ui/IconButton";
 import { SkeletonLines } from "@/components/ui/Skeleton";
+import { providerShortName } from "@/features/translate/providers";
 
 export type ResultStatus = "idle" | "pending" | "success" | "error";
 
@@ -96,8 +97,9 @@ function ResultFooter(props: ResultPanelProps & { translation: Translation }) {
             Detected: {detectedLanguageName}
           </span>
         )}
-        <span className="font-mono">
-          {translation.provider} · {translation.latency_ms} ms
+        <span>
+          {providerShortName(translation.provider)} ·{" "}
+          <span className="font-mono">{translation.latency_ms} ms</span>
         </span>
       </p>
       <div className="ml-auto flex items-center gap-1">

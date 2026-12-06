@@ -1,15 +1,26 @@
 import { QueryClient, useMutation, useQuery } from "@tanstack/react-query";
 
 import { ApiError, apiRequest } from "@/api/client";
-import { languagesSchema, translationSchema, type TranslateRequest } from "@/api/schemas";
+import {
+  languagesSchema,
+  providersSchema,
+  translationSchema,
+  type Provider,
+  type TranslateRequest,
+} from "@/api/schemas";
 
 const LANGUAGES_STALE_TIME_MS = 60 * 60 * 1000; // the catalogue rarely changes
+// A long text on the local CPU model can take over a minute (nginx allows 120 s too).
+const TRANSLATE_TIMEOUT_MS = 120_000;
+// While a model is loading, check again every few seconds until it is ready.
+const PROVIDERS_POLL_WHILE_LOADING_MS = 5000;
 const MAX_QUERY_RETRIES = 2;
 const HTTP_CLIENT_ERROR_MIN = 400;
 const HTTP_SERVER_ERROR_MIN = 500;
 
 export const queryKeys = {
   languages: ["languages"] as const,
+  providers: ["providers"] as const,
 };
 
 /** Fetch the languages the user can choose from. */
@@ -17,9 +28,18 @@ export function fetchLanguages(signal?: AbortSignal) {
   return apiRequest("/languages", languagesSchema, { signal });
 }
 
+/** Fetch the translation engines and whether they are ready. */
+export function fetchProviders(signal?: AbortSignal) {
+  return apiRequest("/providers", providersSchema, { signal });
+}
+
 /** Translate a text. */
 export function translateText(request: TranslateRequest) {
-  return apiRequest("/translate", translationSchema, { method: "POST", body: request });
+  return apiRequest("/translate", translationSchema, {
+    method: "POST",
+    body: request,
+    timeoutMs: TRANSLATE_TIMEOUT_MS,
+  });
 }
 
 export function useLanguages() {
@@ -27,6 +47,19 @@ export function useLanguages() {
     queryKey: queryKeys.languages,
     queryFn: ({ signal }) => fetchLanguages(signal),
     staleTime: LANGUAGES_STALE_TIME_MS,
+  });
+}
+
+function isAnyLoading(providers: readonly Provider[] | undefined): boolean {
+  return providers?.some((provider) => provider.status === "loading") ?? false;
+}
+
+export function useProviders() {
+  return useQuery({
+    queryKey: queryKeys.providers,
+    queryFn: ({ signal }) => fetchProviders(signal),
+    refetchInterval: (query) =>
+      isAnyLoading(query.state.data) ? PROVIDERS_POLL_WHILE_LOADING_MS : false,
   });
 }
 
