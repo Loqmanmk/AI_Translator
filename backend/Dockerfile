@@ -6,7 +6,7 @@
 FROM ghcr.io/astral-sh/uv:0.13.13 AS uv
 
 # ---------------------------------------------------------------- base
-FROM python:3.14.10-slim AS base
+FROM python:3.15.2-slim AS base
 # uv uses exactly the image's interpreter: no PATH search (which silently skips any
 # candidate it cannot inspect and then reports "no interpreter found") and no downloads.
 ENV PYTHONDONTWRITEBYTECODE=1 \
