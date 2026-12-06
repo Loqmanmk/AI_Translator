@@ -21,6 +21,9 @@ _EXCLUDED_FIELDS: Final = (*RESERVED_ATTRS, "color_message")
 # and latency and never logs query strings (they may contain user text).
 _SILENCED_LOGGERS: Final = ("uvicorn.access",)
 _PROPAGATED_LOGGERS: Final = ("uvicorn", "uvicorn.error")
+# HTTP client libraries log full request URLs at INFO level. Provider URLs carry the
+# user's text as a query parameter, so only their warnings and errors are kept.
+_URL_LOGGING_LOGGERS: Final = ("httpx", "httpcore")
 
 request_id_var: ContextVar[str | None] = ContextVar("request_id", default=None)
 
@@ -56,3 +59,5 @@ def configure_logging(level: str) -> None:
         server_logger.propagate = True
     for name in _SILENCED_LOGGERS:
         logging.getLogger(name).disabled = True
+    for name in _URL_LOGGING_LOGGERS:
+        logging.getLogger(name).setLevel(logging.WARNING)
