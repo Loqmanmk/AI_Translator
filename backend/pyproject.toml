@@ -8,6 +8,7 @@ dependencies = [
     "fastapi>=0.165.2",
     "httpx>=0.29.0",
     "langdetect>=1.0.9",
+    "limits>=5.8.0",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
     "python-json-logger>=4.2.0",

@@ -24,6 +24,9 @@ services:
         required: true
     environment:
       APP_ENV: production
+      # Trust X-Forwarded-For from nginx so rate limits apply per real client IP.
+      # Safe only because the backend is not published: nginx is its only client.
+      FORWARDED_ALLOW_IPS: "*"
     volumes:
       - backend-data:/data
 

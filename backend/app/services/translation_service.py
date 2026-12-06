@@ -15,8 +15,14 @@ from app.core.exceptions import (
     UnsupportedLanguageError,
 )
 from app.domain.interfaces import LanguageDetector, TranslationProvider
-from app.domain.languages import is_supported_language
-from app.domain.models import MAX_TEXT_LENGTH, TranslationRequest, TranslationResult
+from app.domain.languages import SUPPORTED_LANGUAGES, Language, is_supported_language
+from app.domain.models import (
+    MAX_TEXT_LENGTH,
+    ProviderInfo,
+    ProviderStatus,
+    TranslationRequest,
+    TranslationResult,
+)
 
 logger = logging.getLogger(LOGGER_NAME)
 
@@ -58,6 +64,27 @@ class TranslationService:
     def provider_names(self) -> list[str]:
         """Configured providers, in fallback order."""
         return list(self._providers)
+
+    def describe_providers(self) -> list[ProviderInfo]:
+        """Describe providers in fallback order; the first is used when none is requested."""
+        default = next(iter(self._providers))
+        return [
+            ProviderInfo(name=name, status=ProviderStatus.AVAILABLE, is_default=name == default)
+            for name in self._providers
+        ]
+
+    def supported_languages(self, provider: str | None = None) -> list[Language]:
+        """Languages offered by one provider, or by at least one provider when None.
+
+        Always returned in catalogue order (by name) so the UI lists are stable.
+        """
+        if provider is None:
+            codes = frozenset[str]().union(*self._supported.values())
+        elif provider in self._supported:
+            codes = self._supported[provider]
+        else:
+            raise ProviderNotFoundError(provider)
+        return [language for language in SUPPORTED_LANGUAGES if language.code in codes]
 
     async def translate(self, request: TranslationRequest) -> TranslationResult:
         """Translate the request, auto-detecting the source language when it is missing."""

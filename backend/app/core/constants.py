@@ -22,3 +22,9 @@ LOGGER_NAME: Final = "app"
 CORS_ALLOWED_METHODS: Final = ("GET", "POST", "DELETE")
 CORS_ALLOWED_HEADERS: Final = ("Content-Type", REQUEST_ID_HEADER)
 CORS_MAX_AGE_SECONDS: Final = 600
+
+# Outbound HTTP client (shared by all HTTP providers).
+HTTP_MAX_CONNECTIONS: Final = 20
+HTTP_MAX_KEEPALIVE_CONNECTIONS: Final = 10
+# Generic product token; never includes anything that identifies the operator.
+USER_AGENT_PRODUCT: Final = "ai-translator"

@@ -4,8 +4,11 @@ import pytest
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 
+from app.api.deps import get_translation_service
 from app.core.config import Environment, Settings
 from app.main import create_app
+from app.services.translation_service import TranslationService
+from tests.fakes import FakeDetector, FakeProvider
 
 ALLOWED_ORIGIN = "http://allowed.test"
 
@@ -16,8 +19,37 @@ def settings() -> Settings:
 
 
 @pytest.fixture
-def app(settings: Settings) -> FastAPI:
-    return create_app(settings)
+def primary() -> FakeProvider:
+    return FakeProvider("primary")
+
+
+@pytest.fixture
+def backup() -> FakeProvider:
+    return FakeProvider("backup")
+
+
+@pytest.fixture
+def detector() -> FakeDetector:
+    return FakeDetector("en")
+
+
+@pytest.fixture
+def service(
+    primary: FakeProvider, backup: FakeProvider, detector: FakeDetector
+) -> TranslationService:
+    return TranslationService([primary, backup], detector)
+
+
+def use_service(app: FastAPI, service: TranslationService) -> None:
+    """Replace the real (network-backed) service with one built from fakes."""
+    app.dependency_overrides[get_translation_service] = lambda: service
+
+
+@pytest.fixture
+def app(settings: Settings, service: TranslationService) -> FastAPI:
+    application = create_app(settings)
+    use_service(application, service)
+    return application
 
 
 @pytest.fixture
