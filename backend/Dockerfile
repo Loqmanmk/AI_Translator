@@ -7,13 +7,11 @@ FROM ghcr.io/astral-sh/uv:0.13.13 AS uv
 
 # ---------------------------------------------------------------- base
 FROM python:3.14.10-slim AS base
-# uv uses exactly the image's interpreter: no PATH search (which silently skips any
-# candidate it cannot inspect and then reports "no interpreter found") and no downloads.
+# UV_PYTHON_DOWNLOADS=never: uv must use the image's Python; if the image's Python does
+# not match requires-python, the build fails loudly instead of downloading another one.
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     UV_LINK_MODE=copy \
-    UV_PYTHON=/usr/local/bin/python3.14 \
-    UV_PYTHON_PREFERENCE=only-system \
     UV_PYTHON_DOWNLOADS=never \
     UV_PROJECT_ENVIRONMENT=/venv \
     PATH="/venv/bin:${PATH}" \

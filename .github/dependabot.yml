@@ -16,13 +16,28 @@ updates:
     groups:
       js-minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # typescript-eslint supports TypeScript < 6.1 only (see docs/adr/0003). Upgrade by
+      # hand once it supports a newer release; patches (6.0.x) still come in.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
 
+  # Base images get patch updates only. A new Python minor (3.14 -> 3.15), a non-LTS
+  # Node major or an Nginx mainline release (odd minor) is a deliberate upgrade made by
+  # hand, together with requires-python, the lockfiles and the docs.
   - package-ecosystem: docker
     directories:
       - /backend
       - /frontend
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: python
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: node
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: nginxinc/nginx-unprivileged
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
 
   - package-ecosystem: github-actions
     directory: /
