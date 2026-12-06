@@ -7,6 +7,10 @@ services:
     build:
       context: ./backend
       target: dev
+      args:
+        # Same UID as the frontend's `node` user, so files written by one dev
+        # container (formatters, lockfiles) stay editable by the other.
+        APP_UID: "1000"
     image: ai-translator-backend:dev
     env_file:
       - path: .env

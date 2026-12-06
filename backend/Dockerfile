@@ -13,8 +13,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     UV_PYTHON_DOWNLOADS=never \
     UV_PROJECT_ENVIRONMENT=/venv \
     PATH="/venv/bin:${PATH}"
-RUN groupadd --system --gid 10001 app \
-    && useradd --system --uid 10001 --gid app --home-dir /home/app --create-home app
+# Production uses a dedicated high UID. The dev stack overrides it with 1000 (the
+# frontend's `node` user) so both dev containers can edit the same bind-mounted files.
+ARG APP_UID=10001
+RUN groupadd --system --gid ${APP_UID} app \
+    && useradd --system --uid ${APP_UID} --gid app --home-dir /home/app --create-home app
 
 # ---------------------------------------------------------------- dev
 FROM base AS dev
