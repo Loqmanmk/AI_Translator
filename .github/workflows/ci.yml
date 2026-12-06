@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Every check runs in the same containers as local development (via make),
+# so "works on my machine" and "passes in CI" mean the same thing.
+jobs:
+  backend:
+    name: Backend (lint, types, tests, audit)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # Containers run as non-root users with other UIDs than the runner.
+      - name: Allow container users to write caches and reports
+        run: chmod -R a+rwX "$GITHUB_WORKSPACE"
+      - run: make env
+      - run: docker compose build backend
+      - run: make lint-backend
+      - run: make test-backend
+      - run: make audit-backend
+
+  frontend:
+    name: Frontend (lint, types, tests, audit)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Allow container users to write caches and reports
+        run: chmod -R a+rwX "$GITHUB_WORKSPACE"
+      - run: make env
+      - run: docker compose build frontend
+      - run: make lint-frontend
+      - run: make test-frontend
+      - run: make audit-frontend
+
+  hooks:
+    name: Pre-commit hooks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Allow container users to write caches and reports
+        run: chmod -R a+rwX "$GITHUB_WORKSPACE"
+      - run: make env
+      - run: docker compose build backend
+      - name: Run pre-commit
+        run: >-
+          docker compose run --rm --no-deps -w /repo backend
+          uv run --frozen --project backend pre-commit run --all-files --show-diff-on-failure
+
+  production-images:
+    name: Production images build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: make env
+      - run: docker compose -f docker-compose.prod.yml build

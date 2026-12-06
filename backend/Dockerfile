@@ -1,0 +1,62 @@
+# syntax=docker/dockerfile:1
+# Targets:
+#   dev  - hot reload, dev tools, source bind-mounted by docker-compose.yml
+#   prod - slim runtime: no dev tools, non-root, read-only friendly, healthcheck
+
+FROM ghcr.io/astral-sh/uv:0.13.13 AS uv
+
+# ---------------------------------------------------------------- base
+FROM python:3.14.10-slim AS base
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    UV_LINK_MODE=copy \
+    UV_PYTHON_DOWNLOADS=never \
+    UV_PROJECT_ENVIRONMENT=/venv \
+    PATH="/venv/bin:${PATH}"
+RUN groupadd --system --gid 10001 app \
+    && useradd --system --uid 10001 --gid app --home-dir /home/app --create-home app
+
+# ---------------------------------------------------------------- dev
+FROM base AS dev
+COPY --from=uv /uv /uvx /usr/local/bin/
+# git is needed by pre-commit (`make check`); safe.directory lets it read the bind mount.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends git \
+    && rm -rf /var/lib/apt/lists/*
+ENV UV_CACHE_DIR=/cache/uv \
+    PRE_COMMIT_HOME=/cache/pre-commit \
+    GIT_CONFIG_COUNT=1 \
+    GIT_CONFIG_KEY_0=safe.directory \
+    GIT_CONFIG_VALUE_0=* \
+    WATCHFILES_FORCE_POLLING=true
+# Named volumes inherit ownership from these directories on first use.
+RUN mkdir -p /venv /cache/uv /cache/pre-commit /data /repo/backend \
+    && chown -R app:app /venv /cache /data /repo
+USER app
+WORKDIR /repo/backend
+COPY --chown=app:app pyproject.toml uv.lock ./
+RUN uv sync --frozen
+EXPOSE 8000
+# `uv sync` keeps the venv volume in step with uv.lock after dependency changes.
+CMD ["sh", "-c", "uv sync --frozen && exec uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8000 --reload --reload-dir app"]
+
+# ---------------------------------------------------------------- builder
+FROM base AS builder
+COPY --from=uv /uv /usr/local/bin/
+ENV UV_COMPILE_BYTECODE=1
+WORKDIR /build
+COPY pyproject.toml uv.lock ./
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --frozen --no-dev
+
+# ---------------------------------------------------------------- prod
+FROM base AS prod
+COPY --from=builder /venv /venv
+WORKDIR /app
+COPY --chown=app:app app ./app
+RUN mkdir -p /data && chown app:app /data
+USER app
+EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+    CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=3)"]
+CMD ["uvicorn", "app.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--no-server-header"]

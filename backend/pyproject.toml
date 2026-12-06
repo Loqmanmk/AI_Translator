@@ -1,0 +1,89 @@
+[project]
+name = "ai-translator-backend"
+version = "0.1.0"
+description = "Translation API for the AI Translator web app."
+readme = "README.md"
+requires-python = ">=3.14,<3.15"
+dependencies = [
+    "fastapi>=0.165.2",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.4",
+    "python-json-logger>=4.2.0",
+    "uvicorn[standard]>=0.55.0",
+]
+
+[dependency-groups]
+dev = [
+    "black>=26.12.0",
+    "httpx>=0.29.0",
+    "mypy>=2.4.1",
+    "pip-audit>=2.10.1",
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.6",
+]
+
+[tool.uv]
+# The backend is an application, not a library: no wheel is built or installed.
+package = false
+
+# ---------------------------------------------------------------- ruff (lint)
+[tool.ruff]
+target-version = "py314"
+line-length = 100
+extend-exclude = [".venv"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W", "F", "I", "N", "UP", "B", "S", "SIM", "C4", "PT", "T20", "RET",
+    "PL", "RUF", "ASYNC", "DTZ", "FAST", "PERF", "ANN", "D",
+]
+ignore = [
+    "E501",   # line length is owned by black
+    "D100",   # module docstrings are optional; public classes/functions are documented
+    "D104",   # package docstrings are optional
+    "D105",   # magic methods are self-explanatory
+    "D107",   # __init__ is documented on the class
+    "D203",   # conflicts with D211
+    "D213",   # conflicts with D212
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "PLR2004", "D", "ANN401"]
+
+# ---------------------------------------------------------------- black (format)
+[tool.black]
+line-length = 100
+target-version = ["py314"]
+
+# ---------------------------------------------------------------- mypy
+[tool.mypy]
+python_version = "3.14"
+strict = true
+files = ["app", "tests"]
+plugins = ["pydantic.mypy"]
+warn_unreachable = true
+
+[tool.pydantic-mypy]
+init_forbid_extra = true
+init_typed = true
+warn_required_dynamic_aliases = true
+
+# ---------------------------------------------------------------- pytest
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = ["-ra", "--strict-markers", "--strict-config"]
+
+[tool.coverage.run]
+source = ["app"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
+fail_under = 80

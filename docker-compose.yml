@@ -1,0 +1,54 @@
+# Development stack: source is bind-mounted and both servers hot-reload.
+# Dependencies live in named volumes, never on the host disk.
+name: ai-translator
+
+services:
+  backend:
+    build:
+      context: ./backend
+      target: dev
+    image: ai-translator-backend:dev
+    env_file:
+      - path: .env
+        required: true
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      # The whole repo is mounted so repo-wide tools (pre-commit) can run here.
+      - ./:/repo
+      - backend-venv:/venv
+      - backend-cache:/cache
+      - backend-data:/data
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=3)"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+  frontend:
+    build:
+      context: ./frontend
+      target: dev
+    image: ai-translator-frontend:dev
+    environment:
+      API_PROXY_TARGET: http://backend:8000
+      VITE_USE_POLLING: "true"
+    ports:
+      - "127.0.0.1:5173:5173"
+    volumes:
+      - ./frontend:/app
+      - frontend-node-modules:/app/node_modules
+    depends_on:
+      backend:
+        condition: service_started
+
+volumes:
+  backend-venv:
+  backend-cache:
+  backend-data:
+  frontend-node-modules:

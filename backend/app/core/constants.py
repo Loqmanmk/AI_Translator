@@ -1,0 +1,24 @@
+"""Application-wide constants.
+
+Kept in one place so that values shared by several modules (headers, prefixes,
+limits) cannot drift apart.
+"""
+
+from typing import Final
+
+API_V1_PREFIX: Final = "/api/v1"
+DOCS_URL: Final = "/docs"
+REDOC_URL: Final = "/redoc"
+OPENAPI_URL: Final = "/openapi.json"
+
+REQUEST_ID_HEADER: Final = "X-Request-ID"
+# Incoming request ids are only trusted if they are short and made of safe characters,
+# so a client cannot inject arbitrary content into our logs.
+REQUEST_ID_PATTERN: Final = r"^[A-Za-z0-9._-]{8,64}$"
+
+LOGGER_NAME: Final = "app"
+
+# CORS: only what the frontend actually uses.
+CORS_ALLOWED_METHODS: Final = ("GET", "POST", "DELETE")
+CORS_ALLOWED_HEADERS: Final = ("Content-Type", REQUEST_ID_HEADER)
+CORS_MAX_AGE_SECONDS: Final = 600

@@ -1,0 +1,54 @@
+# ---------- Secrets & local config ----------
+.env
+.env.*
+!.env.example
+
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# ---------- Node / frontend ----------
+node_modules/
+dist/
+coverage/
+.pnpm-store/
+.vite/
+*.tsbuildinfo
+npm-debug.log*
+pnpm-debug.log*
+
+# ---------- Databases ----------
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# ---------- Model caches & weights ----------
+.cache/
+hf_cache/
+models/
+*.safetensors
+*.pt
+*.onnx
+
+# ---------- Logs ----------
+logs/
+*.log
+
+# ---------- Editors & OS ----------
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+desktop.ini
