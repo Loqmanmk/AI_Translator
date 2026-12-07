@@ -17,7 +17,7 @@ param(
         'lint', 'lint-backend', 'lint-frontend', 'format', 'check',
         'audit', 'audit-backend', 'audit-frontend',
         'shell-backend', 'shell-frontend', 'add-py', 'add-js',
-        'up-prod', 'down-prod', 'clean'
+        'up-prod', 'down-prod', 'media', 'clean'
     )]
     [string]$Task = 'help',
 
@@ -87,6 +87,7 @@ Usage: .\tasks.ps1 <task> [-Pkg <name>] [-Dev]
   add-js          Add a frontend dependency: .\tasks.ps1 add-js -Pkg name [-Dev]
   up-prod         Build and start the production stack on http://localhost:8080
   down-prod       Stop the production stack
+  media           Regenerate README media (docs/media) from the production stack
   clean           Stop everything and DELETE volumes (dependencies, caches, local database)
 '@
 }
@@ -154,6 +155,11 @@ switch ($Task) {
         Write-Host 'App: http://localhost:8080'
     }
     'down-prod' { Invoke-Compose -f $ProdFile down }
+    'media' {
+        Initialize-EnvFile
+        Invoke-Compose -f $ProdFile up --build -d
+        Invoke-Compose -f $ProdFile --profile media run --rm --build media
+    }
     'clean' {
         Invoke-Compose down --volumes --remove-orphans
         Invoke-Compose -f $ProdFile down --volumes --remove-orphans

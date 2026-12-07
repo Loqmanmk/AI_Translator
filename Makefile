@@ -10,7 +10,7 @@ FE_INSTALL   := pnpm install --frozen-lockfile
 .DEFAULT_GOAL := help
 .PHONY: help env up down logs ps build test test-backend test-frontend lint lint-backend \
         lint-frontend format check audit audit-backend audit-frontend shell-backend \
-        shell-frontend add-py add-py-dev add-js add-js-dev up-prod down-prod clean
+        shell-frontend add-py add-py-dev add-js add-js-dev up-prod down-prod media clean
 
 help: ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -99,6 +99,10 @@ up-prod: .env ## Build and start the production stack on http://localhost:8080
 
 down-prod: ## Stop the production stack
 	$(COMPOSE_PROD) down
+
+media: .env ## Regenerate README media (docs/media) from the production stack
+	$(COMPOSE_PROD) up --build -d
+	$(COMPOSE_PROD) --profile media run --rm --build media
 
 clean: ## Stop everything and DELETE volumes (dependencies, caches, local database)
 	$(COMPOSE) down --volumes --remove-orphans

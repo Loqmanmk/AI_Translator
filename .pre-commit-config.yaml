@@ -17,6 +17,8 @@ repos:
       - id: check-merge-conflict
       - id: check-added-large-files
         args: [--maxkb=500]
+        # README media (demo GIF) is generated on purpose and committed.
+        exclude: ^docs/media/
       - id: detect-private-key
       - id: mixed-line-ending
         args: [--fix=lf]
