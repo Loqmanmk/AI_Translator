@@ -34,6 +34,22 @@ export const providerSchema = z.object({
 export const providersSchema = z.array(providerSchema);
 export type Provider = z.infer<typeof providerSchema>;
 
+export const historyItemSchema = z.object({
+  id: z.number().int().positive(),
+  created_at: z.iso.datetime({ offset: true }),
+  text: z.string(),
+  translated_text: z.string(),
+  source_lang: z.string().nullable(),
+  detected_source_lang: z.string().nullable(),
+  target_lang: z.string(),
+  provider: z.string(),
+});
+export const historySchema = z.array(historyItemSchema);
+export type HistoryItem = z.infer<typeof historyItemSchema>;
+
+/** Successful responses without a body (204 No Content). */
+export const emptyResponseSchema = z.undefined();
+
 export const errorResponseSchema = z.object({
   error: z.object({ code: z.string(), message: z.string() }),
 });

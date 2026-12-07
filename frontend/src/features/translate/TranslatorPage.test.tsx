@@ -10,6 +10,7 @@ function setup(translate = () => json(200, translation())) {
   const fetchMock = mockApi({
     "GET /languages": () => json(200, LANGUAGES),
     "GET /providers": () => json(200, PROVIDERS),
+    "GET /history": () => json(200, []),
     "POST /translate": translate,
   });
   const user = userEvent.setup();
@@ -230,6 +231,7 @@ describe("TranslatorPage", () => {
         calls += 1;
         return calls === 1 ? json(500, {}) : json(200, LANGUAGES);
       },
+      "GET /history": () => json(200, []),
     });
     const user = userEvent.setup();
     renderWithProviders(<TranslatorPage />);

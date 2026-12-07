@@ -1,10 +1,13 @@
-import { QueryClient, useMutation, useQuery } from "@tanstack/react-query";
+import { QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { ApiError, apiRequest } from "@/api/client";
 import {
+  emptyResponseSchema,
+  historySchema,
   languagesSchema,
   providersSchema,
   translationSchema,
+  type HistoryItem,
   type Provider,
   type TranslateRequest,
 } from "@/api/schemas";
@@ -21,6 +24,7 @@ const HTTP_SERVER_ERROR_MIN = 500;
 export const queryKeys = {
   languages: ["languages"] as const,
   providers: ["providers"] as const,
+  history: ["history"] as const,
 };
 
 /** Fetch the languages the user can choose from. */
@@ -64,8 +68,42 @@ export function useProviders() {
 }
 
 export function useTranslateMutation() {
+  const queryClient = useQueryClient();
   return useMutation<Awaited<ReturnType<typeof translateText>>, ApiError, TranslateRequest>({
     mutationFn: translateText,
+    // The server added the translation to this browser's history: show it.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.history }),
+  });
+}
+
+/** Fetch this browser's recent translations, newest first. */
+export function fetchHistory(signal?: AbortSignal) {
+  return apiRequest("/history", historySchema, { signal });
+}
+
+/** Delete one translation from this browser's history. */
+export function deleteHistoryItem(id: number) {
+  return apiRequest(`/history/${String(id)}`, emptyResponseSchema, { method: "DELETE" });
+}
+
+export function useHistory() {
+  return useQuery({
+    queryKey: queryKeys.history,
+    queryFn: ({ signal }) => fetchHistory(signal),
+  });
+}
+
+export function useDeleteHistoryItem() {
+  const queryClient = useQueryClient();
+  return useMutation<undefined, ApiError, number>({
+    mutationFn: deleteHistoryItem,
+    onSuccess: (_, id) => {
+      // Remove it at once (no flicker), then confirm with the server's list.
+      queryClient.setQueryData<HistoryItem[]>(queryKeys.history, (items) =>
+        items?.filter((item) => item.id !== id),
+      );
+      return queryClient.invalidateQueries({ queryKey: queryKeys.history });
+    },
   });
 }
 

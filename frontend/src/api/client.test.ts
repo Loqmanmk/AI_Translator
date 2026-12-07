@@ -40,7 +40,7 @@ describe("apiRequest", () => {
     const init = fetchMock.mock.calls[0]?.[1];
     expect(init?.method).toBe("POST");
     expect(init?.body).toBe('{"a":1}');
-    expect(init?.headers).toEqual({ "Content-Type": "application/json" });
+    expect(init?.headers).toMatchObject({ "Content-Type": "application/json" });
   });
 
   it("uses the API's code and friendly message on errors", async () => {
@@ -95,5 +95,40 @@ describe("apiRequest", () => {
     controller.abort();
 
     await expect(apiRequest("/thing", schema, { signal: controller.signal })).rejects.toBe(abort);
+  });
+});
+
+describe("client id", () => {
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+  function sentClientId(fetchMock: ReturnType<typeof stubFetch>, call: number): string {
+    const headers = fetchMock.mock.calls[call]?.[1]?.headers as Record<string, string>;
+    return headers["X-Client-Id"] ?? "";
+  }
+
+  it("sends the same anonymous id with every request", async () => {
+    const fetchMock = stubFetch(() => Promise.resolve(json(200, { value: 1 })));
+
+    await apiRequest("/a", schema);
+    await apiRequest("/b", schema, { method: "POST", body: {} });
+
+    expect(sentClientId(fetchMock, 0)).toMatch(UUID);
+    expect(sentClientId(fetchMock, 1)).toBe(sentClientId(fetchMock, 0));
+    expect(window.localStorage.getItem("translator.clientId")).toBe(sentClientId(fetchMock, 0));
+  });
+
+  it("replaces a stored id that is not a UUID", async () => {
+    window.localStorage.setItem("translator.clientId", "<script>");
+    const fetchMock = stubFetch(() => Promise.resolve(json(200, { value: 1 })));
+
+    await apiRequest("/a", schema);
+
+    expect(sentClientId(fetchMock, 0)).toMatch(UUID);
+  });
+
+  it("accepts an empty 204 response", async () => {
+    stubFetch(() => Promise.resolve(new Response(null, { status: 204 })));
+
+    await expect(apiRequest("/a", z.undefined(), { method: "DELETE" })).resolves.toBeUndefined();
   });
 });

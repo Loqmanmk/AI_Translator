@@ -1,9 +1,12 @@
 import type { z } from "zod";
 
 import { errorResponseSchema } from "@/api/schemas";
+import { getClientId } from "@/lib/clientId";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "/api/v1";
 const REQUEST_TIMEOUT_MS = 20_000;
+/** Scopes history to this browser (see lib/clientId). */
+const CLIENT_ID_HEADER = "X-Client-Id";
 
 /** Error codes produced in the browser (the API has its own, e.g. `unsupported_language`). */
 export const ClientErrorCode = {
@@ -84,7 +87,10 @@ async function send(
   try {
     return await fetch(`${API_BASE_URL}${path}`, {
       method,
-      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+      headers: {
+        [CLIENT_ID_HEADER]: getClientId(),
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     });

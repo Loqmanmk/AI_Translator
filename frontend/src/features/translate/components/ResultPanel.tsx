@@ -13,6 +13,8 @@ interface ResultPanelProps {
   /** Language of the translated text (for `lang` and text-to-speech). */
   language: string;
   detectedLanguageName: string | null;
+  /** Restored from history: there is no response time to show. */
+  fromHistory: boolean;
   errorMessage: string | null;
   isSlow: boolean;
   onRetry: () => void;
@@ -99,7 +101,11 @@ function ResultFooter(props: ResultPanelProps & { translation: Translation }) {
         )}
         <span>
           {providerShortName(translation.provider)} ·{" "}
-          <span className="font-mono">{translation.latency_ms} ms</span>
+          {props.fromHistory ? (
+            "from history"
+          ) : (
+            <span className="font-mono">{translation.latency_ms} ms</span>
+          )}
         </span>
       </p>
       <div className="ml-auto flex items-center gap-1">

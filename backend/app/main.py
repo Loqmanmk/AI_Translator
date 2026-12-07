@@ -14,7 +14,12 @@ import httpx
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.deps import build_providers, create_rate_limiter, create_translation_service
+from app.api.deps import (
+    build_providers,
+    create_rate_limiter,
+    create_translation_service,
+    open_history_service,
+)
 from app.api.errors import EXCEPTION_HANDLERS
 from app.api.middleware import RequestContextMiddleware, SecurityHeadersMiddleware
 from app.api.v1.router import api_router
@@ -62,6 +67,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         providers = build_providers(settings, http_client, detector)
         app.state.translation_service = create_translation_service(
             providers, detector, cache, settings
+        )
+        app.state.history_service = await stack.enter_async_context(
+            open_history_service(settings.database_url)
         )
         warmups = _start_warmups(providers, app.state.readiness)
         stack.callback(_cancel_all, warmups)

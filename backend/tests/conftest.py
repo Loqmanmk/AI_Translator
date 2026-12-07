@@ -22,6 +22,8 @@ def _no_real_model(monkeypatch: pytest.MonkeyPatch) -> None:
     """
     monkeypatch.setenv("TRANSLATION_PROVIDERS", "mymemory")
     monkeypatch.setenv("CACHE_URL", "memory://")
+    # Each app gets its own empty in-memory database (Section 8: in-memory SQLite).
+    monkeypatch.setenv("DATABASE_URL", "sqlite+aiosqlite:///:memory:")
 
 
 @pytest.fixture

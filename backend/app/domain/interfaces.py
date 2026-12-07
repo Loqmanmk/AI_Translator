@@ -9,9 +9,10 @@ addition to `TranslationProvider`; the others do not have to.
 
 from collections.abc import Sequence
 from typing import Protocol, runtime_checkable
+from uuid import UUID
 
 from app.domain.languages import Language
-from app.domain.models import ProviderStatus, TranslationResult
+from app.domain.models import HistoryItem, NewHistoryEntry, ProviderStatus, TranslationResult
 
 
 class TranslationProvider(Protocol):
@@ -76,4 +77,24 @@ class Cache(Protocol):
 
     async def set(self, key: str, value: str, ttl_seconds: int) -> None:
         """Store a value for `ttl_seconds`."""
+        ...
+
+
+class HistoryRepository(Protocol):
+    """Repository: stores translation history; every query is scoped to one client."""
+
+    async def add(self, entry: NewHistoryEntry) -> HistoryItem:
+        """Store an entry and return it with its id and timestamp."""
+        ...
+
+    async def list_recent(self, client_id: UUID, limit: int) -> list[HistoryItem]:
+        """Return the client's newest entries first."""
+        ...
+
+    async def delete(self, client_id: UUID, item_id: int) -> bool:
+        """Delete one of the client's entries; False if it is not theirs or missing."""
+        ...
+
+    async def prune(self, client_id: UUID, keep: int) -> int:
+        """Delete all but the client's `keep` newest entries; return how many were deleted."""
         ...

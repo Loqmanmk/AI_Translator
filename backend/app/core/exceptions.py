@@ -68,3 +68,15 @@ class TextTooLongError(TranslationError):
         super().__init__(f"Text has {length} characters; the maximum is {max_length}")
         self.length = length
         self.max_length = max_length
+
+
+class HistoryItemNotFoundError(Exception):
+    """The history entry does not exist, or belongs to another browser.
+
+    Both cases look the same to the caller, so nobody can probe for other
+    browsers' entries.
+    """
+
+    def __init__(self, item_id: int) -> None:
+        super().__init__(f"History item {item_id} not found")
+        self.item_id = item_id

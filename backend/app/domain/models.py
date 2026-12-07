@@ -4,8 +4,10 @@ Models validate *shape* (types, formats). Business rules that depend on
 configuration (maximum length, which languages are offered) live in the service.
 """
 
+from datetime import datetime
 from enum import StrEnum
 from typing import Annotated, Final
+from uuid import UUID
 
 from pydantic import (
     AfterValidator,
@@ -80,3 +82,28 @@ class ProviderInfo(BaseModel):
     name: str
     status: ProviderStatus
     is_default: bool
+
+
+# The spec keeps the last 50 translations (per browser, see docs/adr/0007).
+HISTORY_MAX_ITEMS: Final = 50
+
+
+class NewHistoryEntry(BaseModel):
+    """A completed translation to remember (what the repository stores)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    client_id: UUID
+    text: str
+    translated_text: str
+    source_lang: str | None
+    detected_source_lang: str | None
+    target_lang: str
+    provider: str
+
+
+class HistoryItem(NewHistoryEntry):
+    """A stored translation, as listed to its owner."""
+
+    id: int
+    created_at: datetime

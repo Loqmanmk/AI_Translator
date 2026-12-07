@@ -4,6 +4,7 @@ They are the public contract and are kept separate from the domain models, so
 the domain can evolve without breaking clients (and vice versa).
 """
 
+from datetime import datetime
 from typing import Annotated, Self
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -11,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.domain.languages import Language
 from app.domain.models import (
     MAX_TEXT_LENGTH,
+    HistoryItem,
     LanguageCode,
     ProviderInfo,
     ProviderName,
@@ -92,3 +94,21 @@ class ProviderResponse(BaseModel):
     def from_domain(cls, info: ProviderInfo) -> Self:
         """Build the response from a domain provider description."""
         return cls(name=info.name, status=info.status, is_default=info.is_default)
+
+
+class HistoryItemResponse(BaseModel):
+    """A remembered translation (the browser's id is never echoed back)."""
+
+    id: int
+    created_at: datetime
+    text: str
+    translated_text: str
+    source_lang: str | None = Field(description="Null when the source was auto-detected.")
+    detected_source_lang: str | None
+    target_lang: str
+    provider: str
+
+    @classmethod
+    def from_domain(cls, item: HistoryItem) -> Self:
+        """Build the response from a domain history item."""
+        return cls.model_validate(item.model_dump(exclude={"client_id"}))

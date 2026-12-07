@@ -20,6 +20,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.constants import LOGGER_NAME
 from app.core.exceptions import (
+    HistoryItemNotFoundError,
     LanguageNotDetectedError,
     ProviderNotFoundError,
     ProviderUnavailableError,
@@ -46,6 +47,7 @@ class ErrorCode(StrEnum):
     PROVIDER_UNAVAILABLE = "provider_unavailable"
     TRANSLATION_FAILED = "translation_failed"
     RATE_LIMITED = "rate_limited"
+    HISTORY_ITEM_NOT_FOUND = "history_item_not_found"
     NOT_FOUND = "not_found"
     METHOD_NOT_ALLOWED = "method_not_allowed"
     HTTP_ERROR = "http_error"
@@ -74,6 +76,7 @@ _MESSAGES: Final[Mapping[ErrorCode, str]] = {
     ErrorCode.PROVIDER_UNAVAILABLE: "Translation is unavailable right now. Please try again in a moment.",
     ErrorCode.TRANSLATION_FAILED: "We couldn't translate that. Please try again.",
     ErrorCode.RATE_LIMITED: "You're going a bit fast. Please wait a moment and try again.",
+    ErrorCode.HISTORY_ITEM_NOT_FOUND: "That translation is no longer in your history.",
     ErrorCode.NOT_FOUND: "We couldn't find what you were looking for.",
     ErrorCode.METHOD_NOT_ALLOWED: "This action isn't supported here.",
     ErrorCode.HTTP_ERROR: "The request couldn't be completed.",
@@ -135,6 +138,11 @@ async def _handle_translation_error(_: Request, exc: TranslationError) -> Respon
     return error_response(status, code)
 
 
+async def _handle_history_item_not_found(_: Request, __: HistoryItemNotFoundError) -> Response:
+    """Answer the same for "missing" and "someone else's", so entries cannot be probed."""
+    return error_response(HTTPStatus.NOT_FOUND, ErrorCode.HISTORY_ITEM_NOT_FOUND)
+
+
 async def _handle_rate_limited(_: Request, exc: RateLimitExceededError) -> Response:
     """Tell the client when it may try again."""
     headers = {RETRY_AFTER_HEADER: str(exc.retry_after_seconds)}
@@ -165,6 +173,7 @@ type _Handler = Callable[[Request, Any], Coroutine[Any, Any, Response]]
 EXCEPTION_HANDLERS: Final[dict[int | type[Exception], _Handler]] = {
     TranslationError: _handle_translation_error,
     RateLimitExceededError: _handle_rate_limited,
+    HistoryItemNotFoundError: _handle_history_item_not_found,
     StarletteHTTPException: _handle_http_exception,
     RequestValidationError: _handle_validation_error,
 }

@@ -5,6 +5,7 @@ description = "Translation API for the AI Translator web app."
 readme = "README.md"
 requires-python = ">=3.14,<3.15"
 dependencies = [
+    "aiosqlite>=0.22.1",
     "fastapi>=0.165.2",
     "httpx>=0.29.0",
     "langdetect>=1.0.9",
@@ -13,6 +14,8 @@ dependencies = [
     "pydantic-settings>=2.16.4",
     "python-json-logger>=4.2.0",
     "redis>=8.2.0",
+    "sqlalchemy[asyncio]>=2.1.10",
+    "sqlmodel>=0.0.50",
     "uvicorn[standard]>=0.55.0",
 ]
 

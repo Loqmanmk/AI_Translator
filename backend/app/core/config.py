@@ -27,6 +27,7 @@ MAX_HTTP_TIMEOUT_SECONDS: Final = 60
 MAX_NLLB_CONCURRENCY: Final = 8
 MAX_NLLB_BEAMS: Final = 8
 CACHE_URL_SCHEMES: Final = ("memory://", "redis://", "rediss://")
+DATABASE_URL_PREFIX: Final = "sqlite+aiosqlite://"
 
 
 def _validate_rate_limit(value: str) -> str:
@@ -39,6 +40,14 @@ def _validate_async_storage(value: str) -> str:
     """Require an async storage backend, because the rate limiter is async."""
     if not value.startswith(ASYNC_STORAGE_PREFIX):
         msg = f"RATE_LIMIT_STORAGE_URI must start with '{ASYNC_STORAGE_PREFIX}' (e.g. async+redis://...)."
+        raise ValueError(msg)
+    return value
+
+
+def _validate_database_url(value: str) -> str:
+    """Only the async SQLite driver is installed; other URLs would fail at first use."""
+    if not value.startswith(DATABASE_URL_PREFIX):
+        msg = f"DATABASE_URL must start with {DATABASE_URL_PREFIX} (e.g. {DATABASE_URL_PREFIX}//data/translator.db)."
         raise ValueError(msg)
     return value
 
@@ -118,6 +127,11 @@ class Settings(BaseSettings):
     cache_url: Annotated[str, AfterValidator(_validate_cache_url)] = "memory://"
     cache_ttl_seconds: int = Field(default=24 * 60 * 60, ge=1)
     cache_max_entries: int = Field(default=1000, ge=1)
+
+    # Translation history (SQLite through the async aiosqlite driver).
+    database_url: Annotated[str, AfterValidator(_validate_database_url)] = (
+        "sqlite+aiosqlite:////data/translator.db"
+    )
 
     @field_validator("mymemory_email", "google_api_key", mode="before")
     @classmethod

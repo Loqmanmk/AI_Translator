@@ -21,6 +21,8 @@ function installMatchMedia(): void {
 }
 
 beforeEach(() => {
+  // jsdom does not implement scrolling.
+  vi.stubGlobal("scrollTo", vi.fn());
   installMatchMedia();
 });
 

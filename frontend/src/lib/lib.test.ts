@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { browserTargetLanguage } from "@/features/translate/hooks/useLanguagePreferences";
 import { countCharacters, formatCount } from "@/lib/text";
+import { formatRelativeTime } from "@/lib/time";
 import { nextTheme } from "@/lib/useTheme";
 
 describe("countCharacters", () => {
@@ -39,5 +40,19 @@ describe("nextTheme", () => {
     expect(nextTheme("light")).toBe("dark");
     expect(nextTheme("dark")).toBe("system");
     expect(nextTheme("system")).toBe("light");
+  });
+});
+
+describe("formatRelativeTime", () => {
+  const now = new Date("2026-12-07T12:00:00Z");
+
+  it.each([
+    ["2026-12-07T11:59:30Z", "just now"],
+    ["2026-12-07T11:55:00Z", "5 minutes ago"],
+    ["2026-12-07T09:00:00Z", "3 hours ago"],
+    ["2026-12-06T10:00:00Z", "yesterday"],
+    ["2026-11-01T10:00:00Z", "Nov 1, 2026"],
+  ])("formats %s as %s", (date, expected) => {
+    expect(formatRelativeTime(new Date(date), now)).toBe(expected);
   });
 });

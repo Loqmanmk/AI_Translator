@@ -1,4 +1,5 @@
 import { OfflineBanner } from "@/components/OfflineBanner";
+import { HistoryPanel } from "@/features/history/components/HistoryPanel";
 import { LanguageBar } from "@/features/translate/components/LanguageBar";
 import { ProviderSelect } from "@/features/translate/components/ProviderSelect";
 import { ResultPanel } from "@/features/translate/components/ResultPanel";
@@ -71,6 +72,7 @@ export function TranslatorPage() {
           detectedLanguageName={
             translator.detectedSource && languageName(translator.detectedSource)
           }
+          fromHistory={translator.isFromHistory}
           errorMessage={translator.error?.message ?? null}
           isSlow={isSlow}
           onRetry={translator.retry}
@@ -88,6 +90,18 @@ export function TranslatorPage() {
           }}
         />
       </div>
+      <HistoryPanel
+        onRestore={(item) => {
+          translator.restore(item);
+          scrollToTop();
+        }}
+      />
     </div>
   );
+}
+
+/** Bring the restored translation into view (instantly if the user prefers less motion). */
+function scrollToTop(): void {
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
 }
