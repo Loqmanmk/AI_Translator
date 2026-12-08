@@ -73,10 +73,12 @@ describe("HistoryPanel", () => {
     const items = await within(panel()).findAllByRole("listitem");
     expect(items).toHaveLength(2);
     const first = within(nth(items, 0));
-    expect(first.getByText("en → es")).toBeInTheDocument();
+    expect(first.getByText("EN › ES")).toBeInTheDocument();
     expect(first.getByText("5 minutes ago")).toBeInTheDocument();
     expect(first.getByText("¿Dónde está la estación?")).toHaveAttribute("lang", "es");
-    expect(within(nth(items, 1)).getByText("fr → es")).toBeInTheDocument(); // detected source
+    expect(first.getByText("¿Dónde está la estación?")).toHaveAttribute("dir", "auto");
+    expect(first.getByText("Where is the station?")).toHaveAttribute("dir", "auto");
+    expect(within(nth(items, 1)).getByText("FR › ES")).toBeInTheDocument(); // detected source
   });
 
   it("restores an entry without a new request", async () => {

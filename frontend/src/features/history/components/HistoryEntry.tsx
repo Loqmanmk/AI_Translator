@@ -2,6 +2,7 @@ import type { HistoryItem } from "@/api/schemas";
 import { Button } from "@/components/ui/Button";
 import { TrashIcon } from "@/components/ui/Icon";
 import { IconButton } from "@/components/ui/IconButton";
+import { DEPARTURE_ROW } from "@/features/history/components/departures";
 import { formatRelativeTime } from "@/lib/time";
 
 const SNIPPET_LENGTH = 40;
@@ -19,24 +20,31 @@ function snippet(text: string): string {
   return flat.length > SNIPPET_LENGTH ? `${flat.slice(0, SNIPPET_LENGTH)}…` : flat;
 }
 
-/** One remembered translation: language pair, when, source and result, and its actions. */
+/** One remembered translation as a departures row: route, texts, time and actions. */
 export function HistoryEntry({ item, now, onRestore, onDelete, isDeleting }: HistoryEntryProps) {
   const source = item.source_lang ?? item.detected_source_lang ?? "auto";
   const name = snippet(item.text);
 
   return (
-    <li className="flex flex-col gap-2 rounded-panel border border-border bg-surface p-4 shadow-panel transition-colors hover:border-border-strong">
-      <div className="flex items-center justify-between gap-2 text-xs text-ink-subtle">
-        <span className="font-mono uppercase">
-          {source} → {item.target_lang}
-        </span>
-        <time dateTime={item.created_at}>{formatRelativeTime(new Date(item.created_at), now)}</time>
+    <li className={`${DEPARTURE_ROW} py-3`}>
+      <span className="font-instrument text-sm font-semibold tracking-wider text-ink">
+        {source.toUpperCase()} › {item.target_lang.toUpperCase()}
+      </span>
+      <div className="col-span-2 row-start-2 min-w-0 sm:col-span-1 sm:row-start-auto">
+        <p dir="auto" className="truncate text-sm text-ink-muted">
+          {item.text}
+        </p>
+        <p lang={item.target_lang} dir="auto" className="truncate text-sm font-medium text-ink">
+          {item.translated_text}
+        </p>
       </div>
-      <p className="line-clamp-2 text-sm break-words text-ink-muted">{item.text}</p>
-      <p lang={item.target_lang} className="line-clamp-2 text-sm font-medium break-words text-ink">
-        {item.translated_text}
-      </p>
-      <div className="mt-auto flex items-center justify-between pt-1">
+      <time
+        dateTime={item.created_at}
+        className="justify-self-end font-instrument text-xs text-ink-subtle tabular-nums sm:justify-self-start"
+      >
+        {formatRelativeTime(new Date(item.created_at), now)}
+      </time>
+      <div className="row-span-2 flex items-center gap-1 sm:row-span-1">
         <Button
           variant="secondary"
           size="sm"

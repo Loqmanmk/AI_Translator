@@ -10,6 +10,7 @@ app exactly as a user sees it.
 import io
 import json
 import os
+import re
 import time
 import urllib.request
 from pathlib import Path
@@ -26,6 +27,10 @@ TYPING_FRAME_MS = 70
 DEFAULT_FRAME_MS = 140
 ENGINE_WAIT_SECONDS = 120
 RESULT_TIMEOUT_MS = 90_000
+# The split-flap board flips a new result in for up to 1.6 s: record it, then let it settle.
+CASCADE_FRAMES = 8
+CASCADE_FRAME_MS = 120
+CASCADE_SETTLE_MS = 1700
 
 
 class GifRecorder:
@@ -96,7 +101,9 @@ def translate(page: Page, recorder: GifRecorder) -> None:
     page.wait_for_timeout(250)
     recorder.snap(page)  # loading skeleton
     wait_for_result(page)
-    page.wait_for_timeout(300)
+    for _ in range(CASCADE_FRAMES):
+        recorder.snap(page, CASCADE_FRAME_MS)
+    page.wait_for_timeout(CASCADE_SETTLE_MS)
     recorder.snap(page, 1800)
 
 
@@ -126,6 +133,58 @@ def record_demo(page: Page, recorder: GifRecorder) -> None:
     recorder.snap(page, 2200)
 
 
+# Headless Chromium has no microphone or voices: for the screenshot, a stand-in "hears" one
+# sentence and lights the second word of the reply, as a real voice would.
+DEMO_VOICE_SCRIPT = """
+(() => {
+  const HEARD = "Where is the nearest pharmacy?";
+  class DemoRecognition {
+    start() {
+      setTimeout(() => {
+        const result = Object.assign([{ transcript: HEARD }], { isFinal: true });
+        this.onresult?.({ resultIndex: 0, results: [result] });
+        this.onend?.();
+      }, 400);
+    }
+    stop() { this.onend?.(); }
+    abort() { this.onend?.(); }
+  }
+  class DemoUtterance { constructor(text) { this.text = text; } }
+  const voices = [{ lang: "en-US", name: "en" }, { lang: "fr-FR", name: "fr" }];
+  const synth = {
+    getVoices: () => voices,
+    addEventListener() {},
+    removeEventListener() {},
+    cancel() {},
+    speak(utterance) {
+      utterance.onstart?.();
+      const second = utterance.text.indexOf(" ") + 1;
+      setTimeout(() => utterance.onboundary?.({ name: "word", charIndex: second }), 200);
+    },
+  };
+  window.SpeechRecognition = DemoRecognition;
+  window.SpeechSynthesisUtterance = DemoUtterance;
+  Object.defineProperty(window, "speechSynthesis", { value: synth });
+})();
+"""
+
+
+def capture_conversation(browser_context_factory) -> None:  # type: ignore[no-untyped-def]
+    context = browser_context_factory(DESKTOP)
+    context.add_init_script(DEMO_VOICE_SCRIPT)
+    page = context.new_page()
+    open_app(page)
+    page.get_by_role("radio", name="Conversation").click()
+    far_side = page.get_by_role("region", name=re.compile(r"side$")).last
+    far_side.get_by_label("Language").select_option(label="French")
+    page.get_by_role("button", name="Speak English").click()
+    french = page.get_by_role("region", name="French side")
+    expect(french.locator("[data-tile]").first).to_be_visible(timeout=RESULT_TIMEOUT_MS)
+    page.wait_for_timeout(CASCADE_SETTLE_MS)
+    page.screenshot(path=OUTPUT_DIR / "screenshot-conversation.png", full_page=True)
+    context.close()
+
+
 def capture_mobile(browser_context_factory) -> None:  # type: ignore[no-untyped-def]
     context = browser_context_factory(MOBILE, is_mobile=True)
     page = context.new_page()
@@ -134,7 +193,7 @@ def capture_mobile(browser_context_factory) -> None:  # type: ignore[no-untyped-
     page.get_by_role("textbox", name="Text to translate").fill("See you at the station at nine.")
     page.get_by_role("button", name="Translate").click()
     wait_for_result(page)
-    page.wait_for_timeout(500)
+    page.wait_for_timeout(CASCADE_SETTLE_MS)
     page.screenshot(path=OUTPUT_DIR / "screenshot-mobile.png", full_page=True)
     context.close()
 
@@ -161,6 +220,7 @@ def main() -> None:
 
         recorder.save(OUTPUT_DIR / "demo.gif")
         capture_mobile(new_context)
+        capture_conversation(new_context)
         browser.close()
     for path in sorted(OUTPUT_DIR.iterdir()):
         print(f"{path.name}: {path.stat().st_size // 1024} KB")

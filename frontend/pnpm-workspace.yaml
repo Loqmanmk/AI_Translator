@@ -4,7 +4,6 @@
 # safeguard). These versions were explicitly chosen as the latest stable ones;
 # entries can be removed once those releases are older than the threshold.
 minimumReleaseAgeExclude:
-  - "@fontsource-variable/geist-mono@5.3.1"
   - "@fontsource-variable/geist@5.3.1"
   - "@tanstack/eslint-plugin-query@5.108.6"
   - "@tanstack/query-core@5.108.6"

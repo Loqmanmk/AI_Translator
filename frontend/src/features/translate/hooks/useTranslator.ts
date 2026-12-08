@@ -152,3 +152,6 @@ export function useTranslator() {
     detectedSource: shown.detectedSource,
   };
 }
+
+/** Everything useTranslator returns (passed to the Translate screen). */
+export type Translator = ReturnType<typeof useTranslator>;

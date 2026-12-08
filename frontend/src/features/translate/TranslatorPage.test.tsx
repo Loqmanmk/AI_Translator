@@ -1,9 +1,10 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { TranslatorPage } from "@/features/translate/TranslatorPage";
 import { json, LANGUAGES, lastPostBody, mockApi, PROVIDERS, translation } from "@/test/api";
+import { installRecognition, installSpeechSynthesis, lastRecognition } from "@/test/speech";
 import { renderWithProviders } from "@/test/render";
 
 function setup(translate = () => json(200, translation())) {
@@ -254,5 +255,208 @@ describe("TranslatorPage", () => {
     } finally {
       Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
     }
+  });
+});
+
+describe("TranslatorPage board", () => {
+  const tilesIn = (element: HTMLElement) =>
+    Array.from(element.querySelectorAll<HTMLElement>("[data-tile]"));
+
+  it("shows the translation on the board and keeps the real text for assistive tech", async () => {
+    const { user } = setup(() => json(200, translation({ translated_text: "Bonjour" })));
+    await chooseTarget(user, "French");
+    await user.type(textBox(), "Hello");
+
+    await user.click(translateButton());
+
+    expect(await within(resultRegion()).findByText("Bonjour")).toHaveAttribute("lang", "fr");
+    expect(tilesIn(resultRegion()).length).toBeGreaterThan(0);
+    expect(resultRegion().querySelector("[aria-hidden='true'] [data-tile]")).not.toBeNull();
+  });
+
+  it("does not run the cascade for a result restored from history", async () => {
+    mockApi({
+      "GET /languages": () => json(200, LANGUAGES),
+      "GET /providers": () => json(200, PROVIDERS),
+      "GET /history": () =>
+        json(200, [
+          {
+            id: 1,
+            created_at: new Date().toISOString(),
+            text: "Good night",
+            translated_text: "Gute Nacht",
+            source_lang: "en",
+            detected_source_lang: null,
+            target_lang: "de",
+            provider: "mymemory",
+          },
+        ]),
+    });
+    const user = userEvent.setup();
+    renderWithProviders(<TranslatorPage />);
+
+    await user.click(await screen.findByRole("button", { name: "Restore: Good night" }));
+
+    const shown = tilesIn(resultRegion())
+      .map((tile) => tile.textContent)
+      .join("");
+    expect(shown.replaceAll(" ", "")).toBe("GuteNacht");
+  });
+
+  it("shows the route as tiles that follow the language choice", async () => {
+    const { user } = setup();
+    await chooseTarget(user, "German");
+
+    const routeTo = () => document.querySelector("[data-route-to]");
+    await waitFor(
+      () => {
+        expect(routeTo()).toHaveTextContent("DE");
+        expect(document.querySelector("[data-route-from]")).toHaveTextContent("AUTO");
+      },
+      { timeout: 2500 },
+    );
+    expect(routeTo()?.closest("[aria-hidden='true']")).not.toBeNull();
+  });
+});
+
+describe("TranslatorPage listening", () => {
+  class FakeUtterance {
+    voice: SpeechSynthesisVoice | null = null;
+    lang = "";
+    onend: (() => void) | null = null;
+    onerror: (() => void) | null = null;
+    onstart: (() => void) | null = null;
+    onboundary: ((event: { name: string; charIndex: number }) => void) | null = null;
+    readonly text: string;
+    constructor(text: string) {
+      this.text = text;
+    }
+  }
+
+  it("stops listening when a new translation replaces the one being read", async () => {
+    const synth = {
+      getVoices: vi.fn(() => [{ lang: "fr-FR", name: "fr" } as SpeechSynthesisVoice]),
+      speak: vi.fn(),
+      cancel: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    };
+    vi.stubGlobal("speechSynthesis", synth);
+    vi.stubGlobal("SpeechSynthesisUtterance", FakeUtterance);
+    let reply = "Bonjour le monde";
+    const { user } = setup(() => json(200, translation({ translated_text: reply })));
+    await chooseTarget(user, "French");
+    await user.type(textBox(), "Hello world");
+    await user.click(translateButton());
+    await within(resultRegion()).findByText("Bonjour le monde");
+
+    await user.click(screen.getByRole("button", { name: "Listen" }));
+    const utterance = synth.speak.mock.calls[0]?.[0] as FakeUtterance;
+    act(() => {
+      utterance.onstart?.();
+      utterance.onboundary?.({ name: "word", charIndex: 8 });
+    });
+    expect(resultRegion().querySelector("[data-spoken='true']")).not.toBeNull();
+
+    reply = "Salut tout le monde";
+    await user.click(translateButton());
+    await within(resultRegion()).findByText("Salut tout le monde");
+
+    expect(resultRegion().querySelector("[data-spoken='true']")).toBeNull();
+    expect(screen.getByRole("button", { name: "Listen" })).toBeInTheDocument();
+  });
+});
+
+describe("dictation", () => {
+  it("appends dictated words to existing text", async () => {
+    installRecognition();
+    const { user } = setup();
+    await user.type(textBox(), "Hello");
+
+    await user.click(screen.getByRole("button", { name: "Start dictation" }));
+    const recognition = lastRecognition();
+    expect(recognition.lang).toBe(navigator.language);
+    act(() => {
+      recognition.emitResult("my friend", true);
+    });
+
+    expect(textBox()).toHaveValue("Hello my friend");
+    expect(screen.getByRole("button", { name: "Stop dictation" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    act(() => {
+      recognition.emitEnd();
+    });
+    expect(screen.getByRole("button", { name: "Start dictation" })).toBeInTheDocument();
+  });
+
+  it("listens in the From language when one is chosen", async () => {
+    installRecognition();
+    const { user } = setup();
+    await user.selectOptions(await screen.findByLabelText("From"), "French");
+
+    await user.click(screen.getByRole("button", { name: "Start dictation" }));
+
+    expect(lastRecognition().lang).toBe("fr");
+  });
+
+  it("disables dictation with a reason when the browser has no voice input", () => {
+    setup();
+    expect(
+      screen.getByRole("button", { name: "Voice input isn't available in this browser" }),
+    ).toBeDisabled();
+  });
+
+  it("asks for the microphone when permission is refused", async () => {
+    installRecognition();
+    const { user } = setup();
+    await user.click(screen.getByRole("button", { name: "Start dictation" }));
+
+    act(() => {
+      lastRecognition().emitError("not-allowed");
+    });
+
+    expect(await screen.findByText("Allow the microphone to use voice input.")).toBeInTheDocument();
+  });
+
+  it("stops dictation when translating", async () => {
+    installRecognition();
+    const { user } = setup();
+    await user.type(textBox(), "Hello");
+    await user.click(screen.getByRole("button", { name: "Start dictation" }));
+
+    await user.keyboard("{Control>}{Enter}{/Control}");
+
+    expect(lastRecognition().abort).toHaveBeenCalled();
+  });
+});
+
+describe("dictation and listening", () => {
+  async function translateAndListen() {
+    installRecognition();
+    installSpeechSynthesis(["fr-FR"]);
+    const { user } = setup(() => json(200, translation({ translated_text: "Bonjour" })));
+    await chooseTarget(user, "French");
+    await user.type(textBox(), "Hello");
+    await user.click(translateButton());
+    await within(resultRegion()).findByText("Bonjour");
+    return user;
+  }
+
+  it("keeps the mic closed while a translation is read aloud", async () => {
+    const user = await translateAndListen();
+
+    await user.click(screen.getByRole("button", { name: "Listen" }));
+
+    expect(screen.getByRole("button", { name: "Start dictation" })).toBeDisabled();
+  });
+
+  it("pauses Listen while dictating", async () => {
+    const user = await translateAndListen();
+
+    await user.click(screen.getByRole("button", { name: "Start dictation" }));
+
+    expect(screen.getByRole("button", { name: "Listen" })).toBeDisabled();
   });
 });

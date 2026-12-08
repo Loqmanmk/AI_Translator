@@ -1,67 +1,110 @@
 @import "tailwindcss";
 @import "@fontsource-variable/geist";
-@import "@fontsource-variable/geist-mono";
+@import "@fontsource-variable/saira/wdth.css";
 
 /* Dark mode is class-based so the user can override the system preference. */
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ------------------------------------------------------------------------------------------
- * Design tokens.
+ * Design tokens: "Departures × Subtitles".
+ * Light is a brushed-aluminium instrument with black split-flap tiles and a signal red;
+ * dark is the same instrument in a velvet cinema, lit in subtitle yellow.
  * Raw values live in :root / .dark and are exposed to Tailwind as semantic utilities
- * (bg-surface, text-ink-muted, ...). Components use only these tokens.
- * Contrast targets (WCAG 2.2 AA): ink, ink-muted, ink-subtle, accent-text and danger all
- * reach >= 4.5:1 on surface and canvas in both themes.
+ * (bg-surface, text-ink-muted, bg-board, ...). Components use only these tokens.
+ * Contrast targets (WCAG 2.2 AA): every text colour reaches >= 4.5:1 on the surfaces it
+ * is used on, in both themes (measured in the browser).
  * ---------------------------------------------------------------------------------------- */
 :root {
   color-scheme: light;
 
-  --canvas: oklch(0.982 0.004 85);
-  --surface: oklch(1 0 0);
-  --surface-muted: oklch(0.962 0.006 85);
-  --border: oklch(0.9 0.008 85);
-  --border-strong: oklch(0.8 0.01 85);
+  /* Housing: the aluminium body of the instrument. */
+  --canvas: #cfd3da;
+  --canvas-top: #dde0e5;
+  --housing-top: #eef0f3;
+  --housing-bottom: #d8dce2;
+  --surface: #ffffff;
+  --surface-muted: #f1f3f5;
+  --border: #c9ced6;
+  --border-strong: #a7aeb8;
 
-  --ink: oklch(0.22 0.012 85);
-  --ink-muted: oklch(0.44 0.012 85);
-  --ink-subtle: oklch(0.52 0.01 85);
+  --ink: #1d2026;
+  --ink-muted: #474c56;
+  --ink-subtle: #50565f;
 
-  --accent: oklch(0.5 0.09 190);
-  --accent-hover: oklch(0.44 0.085 190);
-  --accent-contrast: oklch(1 0 0);
-  --accent-soft: oklch(0.95 0.03 190);
-  --accent-text: oklch(0.45 0.085 190);
+  /* Primary key: black, like a physical button. */
+  --accent: #1d2026;
+  --accent-hover: #33373f;
+  --accent-contrast: #ffffff;
+  --accent-soft: #e3e6ea;
+  --accent-text: #a82a1a;
+  --key-shadow: #000000;
 
-  --danger: oklch(0.52 0.19 27);
-  --danger-soft: oklch(0.96 0.03 27);
-  --success: oklch(0.48 0.12 155);
+  /* Signal: the status LED and detected language. */
+  --signal: #e2412f;
+  --signal-text: #a82a1a;
 
-  --shadow-color: 30 20% 20%;
+  /* The flap board. */
+  --board: #101114;
+  --tile-top: #24272d;
+  --tile-bottom: #1b1d22;
+  --tile-hinge: #000000;
+  --tile-ink: #f3f1ea;
+  --board-ink-muted: #b9bcc3;
+
+  /* Karaoke: the word being spoken. */
+  --spoken: #ffd84d;
+  --spoken-ink: #1a0f14;
+
+  --danger: #a82a1a;
+  --danger-soft: #fbe9e6;
+  --success: #1d6b45;
+
+  --shadow-color: 220 15% 20%;
+  --grain-opacity: 0;
 }
 
 .dark {
   color-scheme: dark;
 
-  --canvas: oklch(0.17 0.008 85);
-  --surface: oklch(0.21 0.008 85);
-  --surface-muted: oklch(0.25 0.008 85);
-  --border: oklch(0.32 0.008 85);
-  --border-strong: oklch(0.42 0.01 85);
+  --canvas: #12090d;
+  --canvas-top: #2a161e;
+  --housing-top: #3a2029;
+  --housing-bottom: #160c11;
+  --surface: #2a1820;
+  --surface-muted: #33202a;
+  --border: #4a3440;
+  --border-strong: #634a57;
 
-  --ink: oklch(0.95 0.005 85);
-  --ink-muted: oklch(0.78 0.01 85);
-  --ink-subtle: oklch(0.7 0.01 85);
+  --ink: #f1e6ea;
+  --ink-muted: #cdb8c2;
+  --ink-subtle: #b9a1ad;
 
-  --accent: oklch(0.76 0.1 185);
-  --accent-hover: oklch(0.82 0.1 185);
-  --accent-contrast: oklch(0.18 0.02 190);
-  --accent-soft: oklch(0.3 0.05 190);
-  --accent-text: oklch(0.8 0.1 185);
+  --accent: #ffd84d;
+  --accent-hover: #ffe27a;
+  --accent-contrast: #1a0f14;
+  --accent-soft: #4a3a1e;
+  --accent-text: #ffd84d;
+  --key-shadow: #b08f1d;
 
-  --danger: oklch(0.74 0.15 25);
-  --danger-soft: oklch(0.3 0.06 25);
-  --success: oklch(0.76 0.13 155);
+  --signal: #ffd84d;
+  --signal-text: #ffd84d;
+
+  --board: #0b0609;
+  --tile-top: #24272d;
+  --tile-bottom: #1b1d22;
+  --tile-hinge: #000000;
+  --tile-ink: #f3f1ea;
+  --board-ink-muted: #b9a1ad;
+
+  --spoken: #ffd84d;
+  --spoken-ink: #1a0f14;
+
+  --danger: #ff9a8a;
+  --danger-soft: #4a1f22;
+  --success: #7fd6a6;
 
   --shadow-color: 0 0% 0%;
+  --grain-opacity: 0.07;
 }
 
 @theme inline {
@@ -78,27 +121,45 @@
   --color-accent-contrast: var(--accent-contrast);
   --color-accent-soft: var(--accent-soft);
   --color-accent-text: var(--accent-text);
+  --color-key-shadow: var(--key-shadow);
+  --color-signal: var(--signal);
+  --color-signal-text: var(--signal-text);
+  --color-board: var(--board);
+  --color-tile: var(--tile-top);
+  --color-tile-ink: var(--tile-ink);
+  --color-board-ink-muted: var(--board-ink-muted);
+  --color-spoken: var(--spoken);
+  --color-spoken-ink: var(--spoken-ink);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --color-success: var(--success);
 
   --shadow-panel:
-    0 1px 2px hsl(var(--shadow-color) / 0.06), 0 4px 16px -4px hsl(var(--shadow-color) / 0.08);
+    0 1px 0 hsl(0 0% 100% / 0.6) inset, 0 30px 60px -30px hsl(var(--shadow-color) / 0.45);
   --shadow-toast:
     0 2px 6px hsl(var(--shadow-color) / 0.12), 0 12px 32px -8px hsl(var(--shadow-color) / 0.24);
+  --shadow-key: 0 3px 0 var(--key-shadow), 0 8px 16px -8px hsl(var(--shadow-color) / 0.6);
+  --shadow-key-pressed: 0 1px 0 var(--key-shadow);
+  --shadow-well: inset 0 0 0 1px var(--border);
+  --shadow-board: inset 0 2px 12px hsl(0 0% 0% / 0.9), 0 1px 0 hsl(0 0% 100% / 0.5);
+  --shadow-spoken: 0 0 18px color-mix(in srgb, var(--spoken) 55%, transparent);
 }
 
 @theme {
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Geist Mono Variable", ui-monospace, "SFMono-Regular", monospace;
+  /* The instrument face: labels, keys, codes and tiles. */
+  --font-instrument: "Saira Variable", "Bahnschrift", ui-sans-serif, system-ui, sans-serif;
 
-  /* Type scale (fluid only where it matters: the translated text). */
+  /* Type scale. */
   --text-display: 1.25rem;
   --text-display--line-height: 1.6;
 
-  /* Radii. */
+  /* Radii: machined parts, each size has one job. */
   --radius-control: 0.625rem;
-  --radius-panel: 1rem;
+  --radius-key: 0.625rem;
+  --radius-surface: 0.875rem;
+  --radius-panel: 1.5rem;
+  --radius-tile: 0.25rem;
 
   /* Motion: every transition uses these, and reduced motion turns them off. */
   --default-transition-duration: 180ms;
@@ -106,6 +167,8 @@
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --animate-shimmer: shimmer 1.4s ease-in-out infinite;
   --animate-toast-in: toast-in 220ms var(--ease-standard);
+  --animate-flap: flap 90ms linear;
+  --animate-blink: blink 1.2s steps(2, jump-none) infinite;
 
   @keyframes shimmer {
     0%,
@@ -127,20 +190,212 @@
       transform: none;
     }
   }
+
+  /* One flap of a split-flap tile: the top half falls towards the viewer. */
+  @keyframes flap {
+    50% {
+      transform: rotateX(-88deg);
+      filter: brightness(0.55);
+    }
+  }
+
+  @keyframes blink {
+    50% {
+      opacity: 0.35;
+    }
+  }
 }
 
 @layer base {
   html {
     @apply bg-canvas font-sans text-ink antialiased;
+    min-height: 100%;
     text-rendering: optimizeLegibility;
+    background-image: radial-gradient(
+      110% 80% at 50% 0%,
+      var(--housing-top),
+      var(--housing-bottom) 70%
+    );
+  }
+
+  /* Film grain in the cinema; invisible in the instrument. */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: var(--grain-opacity);
+    background-image: radial-gradient(#fff 1px, transparent 1px);
+    background-size: 3px 3px;
   }
 
   ::selection {
-    @apply bg-accent-soft text-ink;
+    @apply bg-spoken text-spoken-ink;
   }
 
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-accent;
+    @apply outline-2 outline-offset-2 outline-ink;
+  }
+}
+
+@layer components {
+  /* Conversation: on phones the far half is turned to face the person across the table. */
+  .conversation-side {
+    min-height: 38dvh;
+  }
+
+  .conversation-side[data-rotated="true"] {
+    transform: rotate(180deg);
+  }
+
+  @media (min-width: 48rem) {
+    .conversation-side {
+      min-height: 0;
+    }
+  }
+
+  /* Microphone: a key when idle, lit in subtitle yellow with a soft pulse while listening. */
+  .mic-button.h-14 {
+    background: var(--accent);
+    color: var(--accent-contrast);
+    box-shadow: var(--shadow-key);
+  }
+
+  .mic-button[data-listening="true"] {
+    background: var(--spoken);
+    color: var(--spoken-ink);
+    animation: mic-pulse 1.4s ease-in-out infinite;
+  }
+
+  @keyframes mic-pulse {
+    0%,
+    100% {
+      box-shadow: 0 0 0 0 color-mix(in srgb, var(--spoken) 55%, transparent);
+    }
+    50% {
+      box-shadow: 0 0 0 8px color-mix(in srgb, var(--spoken) 0%, transparent);
+    }
+  }
+
+  /* The instrument: one machined plate holding languages, input and board. */
+  .instrument {
+    background: linear-gradient(180deg, var(--housing-top), var(--housing-bottom));
+    box-shadow: var(--shadow-panel);
+  }
+
+  .signal-led {
+    width: 0.5625rem;
+    height: 0.5625rem;
+    border-radius: 9999px;
+    background: var(--signal);
+    box-shadow:
+      0 0 0 4px color-mix(in srgb, var(--signal) 15%, transparent),
+      0 0 10px color-mix(in srgb, var(--signal) 45%, transparent);
+  }
+
+  .route-tiles {
+    --tile-w: 22px;
+    --tile-h: 30px;
+    --tile-gap: 2px;
+    --tile-font: 1rem;
+  }
+
+  /* Tile sizes; the board's column maths (useBoardModel) uses width + gap = 30 px / 21 px. */
+  .flap-board {
+    --tile-w: 26px;
+    --tile-h: 40px;
+    --tile-gap: 4px;
+    --tile-font: 1.375rem;
+  }
+
+  .flap-board[data-size="narrow"] {
+    --tile-w: 18px;
+    --tile-h: 28px;
+    --tile-gap: 3px;
+    --tile-font: 0.9375rem;
+  }
+
+  .flap-rows {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--tile-gap) + 2px);
+  }
+
+  .flap-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--tile-gap);
+  }
+
+  .flap-face {
+    display: block;
+    transform-origin: 50% 50%;
+  }
+
+  .reading-text {
+    color: var(--tile-ink);
+    font-size: var(--text-display);
+    line-height: var(--text-display--line-height);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .reading-word {
+    border-radius: var(--radius-tile);
+    transition:
+      background-color 150ms,
+      color 150ms,
+      box-shadow 150ms;
+  }
+
+  .reading-word[data-spoken="true"] {
+    background: var(--spoken);
+    color: var(--spoken-ink);
+    box-shadow: 0 0 0 2px var(--spoken);
+  }
+
+  /* A split-flap tile: two halves split by a hinge line. */
+  .flap-tile {
+    display: grid;
+    place-items: center;
+    height: var(--tile-h);
+    min-width: var(--tile-w);
+    border-radius: var(--radius-tile);
+    perspective: 200px;
+    font-family: var(--font-instrument);
+    font-stretch: 75%;
+    font-weight: 500;
+    font-size: var(--tile-font);
+    line-height: 1;
+    transition:
+      background 150ms,
+      color 150ms,
+      box-shadow 150ms;
+    background: linear-gradient(
+      180deg,
+      var(--tile-top) 0 49%,
+      var(--tile-hinge) 49% 51%,
+      var(--tile-bottom) 51%
+    );
+    color: var(--tile-ink);
+  }
+
+  .flap-tile[data-wide="true"] {
+    min-width: calc(var(--tile-w) * 1.5);
+  }
+
+  /* Joined scripts: one tile per word, set in the reading face so every script renders. */
+  .flap-tile[data-word-tile="true"] {
+    padding-inline: 0.375rem;
+    font-family: var(--font-sans);
+    font-stretch: normal;
+  }
+
+  .flap-tile[data-spoken="true"] {
+    background: linear-gradient(180deg, #ffe066 0 49%, #c9a82a 49% 51%, var(--spoken) 51%);
+    color: var(--spoken-ink);
+    box-shadow: var(--shadow-spoken);
   }
 }
 

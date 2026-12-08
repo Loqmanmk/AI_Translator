@@ -6,6 +6,7 @@ import { IconButton } from "@/components/ui/IconButton";
 import { TextArea } from "@/components/ui/TextArea";
 import { CharacterCounter } from "@/features/translate/components/CharacterCounter";
 import { shortcutModifierLabel } from "@/features/translate/hooks/useSubmitShortcut";
+import { MicButton } from "@/features/voice/MicButton";
 
 interface SourcePanelProps {
   text: string;
@@ -16,6 +17,13 @@ interface SourcePanelProps {
   onTranslate: () => void;
   canTranslate: boolean;
   isTranslating: boolean;
+  dictation: {
+    supported: boolean;
+    listening: boolean;
+    interim: string;
+    toggle: () => void;
+    disabled: boolean;
+  };
 }
 
 export function SourcePanel(props: SourcePanelProps) {
@@ -25,7 +33,7 @@ export function SourcePanel(props: SourcePanelProps) {
   return (
     <section
       aria-label="Text to translate"
-      className="flex flex-col rounded-panel border border-border bg-surface shadow-panel transition-[border-color,box-shadow] focus-within:border-accent focus-within:ring-4 focus-within:ring-accent/15"
+      className="flex flex-col rounded-surface bg-surface shadow-well transition-shadow focus-within:ring-2 focus-within:ring-ink/40"
     >
       <label htmlFor={textId} className="sr-only">
         Text to translate
@@ -40,15 +48,28 @@ export function SourcePanel(props: SourcePanelProps) {
         aria-describedby={counterId}
         aria-invalid={props.isOverLimit}
         spellCheck
-        className="min-h-44 flex-1 px-5 pt-4 pb-2 sm:min-h-64"
+        className="min-h-36 flex-1 px-5 pt-4 pb-2 sm:min-h-40"
       />
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-3 py-2.5">
+      {props.dictation.interim && (
+        <p aria-hidden="true" className="px-5 pb-2 text-ink-subtle italic">
+          {props.dictation.interim}
+        </p>
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 px-3 py-2.5">
         <div className="flex min-h-10 items-center gap-1">
           {props.text.length > 0 && (
             <IconButton label="Clear text" onClick={props.onClear}>
               <CloseIcon className="size-4" />
             </IconButton>
           )}
+          <MicButton
+            label="Start dictation"
+            listeningLabel="Stop dictation"
+            listening={props.dictation.listening}
+            supported={props.dictation.supported}
+            onClick={props.dictation.toggle}
+            disabled={props.dictation.disabled}
+          />
           <span className="px-2">
             <CharacterCounter id={counterId} count={props.characterCount} />
           </span>
@@ -61,7 +82,7 @@ export function SourcePanel(props: SourcePanelProps) {
           className="max-sm:w-full"
         >
           {props.isTranslating ? "Translating…" : "Translate"}
-          <kbd className="hidden rounded border border-current/30 px-1.5 font-mono text-xs opacity-80 sm:inline">
+          <kbd className="hidden rounded border border-current/30 px-1.5 font-instrument text-xs opacity-80 sm:inline">
             {shortcutModifierLabel()} ↵
           </kbd>
         </Button>

@@ -11,6 +11,8 @@ the free MyMemory API is the fallback.
 |---|---|---|
 | ![Light theme](docs/media/screenshot-light.png) | ![Dark theme](docs/media/screenshot-dark.png) | ![Mobile layout](docs/media/screenshot-mobile.png) |
 
+![Conversation mode: one person speaks English, the other reads and hears it in French](docs/media/screenshot-conversation.png)
+
 ## Contents
 
 - [Features](#features)
@@ -30,7 +32,15 @@ the free MyMemory API is the fallback.
 
 - **Translate** up to 5,000 characters between 43 languages, with **Auto-detect** (the
   detected language is shown), **Swap**, the **Translate** button or **Ctrl/⌘+Enter**.
-- **Copy** (with a "Copied!" confirmation) and **Listen** with the browser's own voices.
+- **Dictation**: speak instead of typing (the mic in the text box); words are added to
+  what is already there.
+- **Conversation mode**: two people face to face, each speaking their own language. The
+  app hears one, translates, shows it on the other person's side and reads it aloud with
+  karaoke, turn by turn. On a phone lying flat between them, the far half is turned upside
+  down. Voice input works in Chrome, Edge and Safari; elsewhere each side can type instead.
+  See [ADR 0009](docs/adr/0009-voice-input-and-conversation-mode.md).
+- **Copy** (with a "Copied!" confirmation) and **Listen** with the browser's own voices:
+  each word lights up as it is spoken, like karaoke subtitles.
 - **Engines** with automatic fallback, and a picker to choose one:
 
   | Engine | Cost | Notes |
@@ -39,8 +49,13 @@ the free MyMemory API is the fallback.
   | **MyMemory** | Free | 5,000 characters/day per server IP (50,000 with `MYMEMORY_EMAIL`). |
   | **Google Cloud Translation** | Paid | Used only when `GOOGLE_API_KEY` is set. |
 
-- **History**: the last 50 translations of *this browser*, with restore and delete.
-- **Every state designed**: empty, loading (skeletons), slow, success, error with retry,
+- **History**: the last 50 translations of *this browser*, shown as a departures list,
+  with restore and delete.
+- **A distinctive look**: a split-flap "departures board" instrument by day and a velvet
+  cinema by night. New translations flip in on the tiles (Arabic and other joined
+  scripts flip whole words, right to left); long results show as plain text, so nobody
+  waits. See [ADR 0008](docs/adr/0008-visual-identity-departures-subtitles.md).
+- **Every state designed**: empty, loading, slow, success, error with retry,
   offline; light and dark theme following the system, switchable; responsive from 375 px.
 
 > **Licence notice:** the NLLB-200 weights are **CC-BY-NC-4.0 (non-commercial use
@@ -355,7 +370,9 @@ image builds on every push; Dependabot proposes weekly updates (patch-only for b
 Designed for WCAG 2.2 AA: semantic landmarks and headings, real labels, visible focus
 rings, full keyboard use (Ctrl/⌘+Enter), `aria-live` for results and toasts, distinct
 accessible names for repeated buttons, colour contrast ≥ 4.9:1 in both themes (measured),
-and no animations for users who prefer reduced motion.
+and no animations for users who prefer reduced motion. The flip tiles are decorative and
+hidden from screen readers: the translation is always in the page as real text, with its
+language and direction.
 
 ## Deployment
 
@@ -374,3 +391,5 @@ remember to set `CORS_ORIGINS` and keep the `/data` volume persistent for histor
 | [0005](docs/adr/0005-rate-limiting.md) | Rate limiting with `limits` |
 | [0006](docs/adr/0006-local-model-factory-and-cache.md) | Local NLLB model, provider factory and cache |
 | [0007](docs/adr/0007-history-storage-and-privacy.md) | History: per-browser scope, SQLite |
+| [0008](docs/adr/0008-visual-identity-departures-subtitles.md) | Visual identity: Departures × Subtitles |
+| [0009](docs/adr/0009-voice-input-and-conversation-mode.md) | Voice input and Conversation mode |

@@ -14,7 +14,10 @@ export function CharacterCounter({ id, count }: CharacterCounterProps) {
   return (
     <p
       id={id}
-      className={cn("font-mono text-xs tabular-nums", over > 0 ? "text-danger" : "text-ink-subtle")}
+      className={cn(
+        "font-instrument text-xs tabular-nums",
+        over > 0 ? "text-danger" : "text-ink-subtle",
+      )}
     >
       {formatCount(count)} / {formatCount(MAX_TEXT_LENGTH)}
       {over > 0 && (

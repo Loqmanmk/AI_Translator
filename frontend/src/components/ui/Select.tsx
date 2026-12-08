@@ -14,14 +14,17 @@ export function Select({ label, id, className, children, ...props }: SelectProps
 
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
-      <label htmlFor={selectId} className="text-xs font-medium text-ink-muted">
+      <label
+        htmlFor={selectId}
+        className="font-instrument text-xs font-semibold tracking-wide text-ink-muted"
+      >
         {label}
       </label>
       <div className="relative">
         <select
           id={selectId}
           className={cn(
-            "h-11 w-full min-w-0 cursor-pointer appearance-none truncate rounded-control border",
+            "h-11 w-full min-w-0 cursor-pointer appearance-none truncate rounded-key border",
             "border-border bg-surface pr-10 pl-3.5 text-sm font-medium text-ink shadow-xs",
             "transition-colors hover:border-border-strong disabled:cursor-not-allowed disabled:opacity-60",
             className,

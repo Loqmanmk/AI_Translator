@@ -142,29 +142,6 @@ export function ChevronDownIcon(props: IconProps) {
   );
 }
 
-/** Brand mark: the "A / 文" glyph from the favicon on the accent colour. */
-export function LogoMark({ className }: IconProps) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 32 32"
-      aria-hidden="true"
-      focusable="false"
-      className={cn("size-7 shrink-0", className)}
-    >
-      <rect width="32" height="32" rx="8" className="fill-accent" />
-      <path
-        d="M8 10h10M13 8v2m3 0c-1 4-4 7-8 9m3-5c1.5 2 3.5 3.5 6 4.5M17 24l4-10 4 10m-6.8-3h5.6"
-        fill="none"
-        strokeWidth={2}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className="stroke-accent-contrast"
-      />
-    </svg>
-  );
-}
-
 export function TrashIcon(props: IconProps) {
   return (
     <IconBase {...props}>
@@ -179,6 +156,15 @@ export function HistoryIcon(props: IconProps) {
     <IconBase {...props}>
       <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
       <path d="M3 3v5h5M12 7v5l4 2" />
+    </IconBase>
+  );
+}
+
+export function MicIcon(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <rect x="9" y="2" width="6" height="12" rx="3" />
+      <path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8" />
     </IconBase>
   );
 }

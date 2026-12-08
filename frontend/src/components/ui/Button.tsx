@@ -6,13 +6,15 @@ type ButtonVariant = "primary" | "secondary" | "ghost";
 type ButtonSize = "sm" | "md" | "lg";
 
 const BASE =
-  "inline-flex select-none items-center justify-center gap-2 rounded-control font-medium " +
+  "inline-flex select-none items-center justify-center gap-2 rounded-key font-instrument font-semibold " +
   "transition-[color,background-color,border-color,transform] active:translate-y-px " +
   "disabled:pointer-events-none disabled:opacity-50";
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: "bg-accent text-accent-contrast shadow-sm hover:bg-accent-hover",
-  secondary: "border border-border-strong bg-surface text-ink hover:bg-surface-muted",
+  primary:
+    "bg-accent tracking-wide text-accent-contrast shadow-key " +
+    "hover:bg-accent-hover active:translate-y-0.5 active:shadow-key-pressed",
+  secondary: "border border-border-strong bg-surface text-ink shadow-xs hover:bg-surface-muted",
   ghost: "text-ink-muted hover:bg-surface-muted hover:text-ink",
 };
 
